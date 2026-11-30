@@ -16,7 +16,10 @@ if [ ! -d "$DEST/.git" ]; then
 fi
 # Commit identity is set once in $DEST (git config user.email ...), kept out of this public file.
 git -C "$DEST" config user.email >/dev/null || { echo "set git user.email in $DEST first" >&2; exit 1; }
-git -C "$DEST" config credential.helper "!$GH auth git-credential"
+# Only gh-pla's login (the empty entry drops the global helpers, e.g. a personal GitHub account).
+git -C "$DEST" config --unset-all credential.helper || true
+git -C "$DEST" config --add credential.helper ""
+git -C "$DEST" config --add credential.helper "!$GH auth git-credential"
 git -C "$DEST" pull --ff-only -q || true
 
 # Fresh copy each time (removed files disappear too); .git is kept.
