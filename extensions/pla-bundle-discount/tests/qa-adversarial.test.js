@@ -99,6 +99,7 @@ describe('instruction budget (11M) on big real-shaped carts', () => {
     const sets = live.bundles.filter((b) => b.type === 'fixed').flatMap((b) => b.components);
     const input = cart(160, 2);
     input.discount.metafield.jsonValue = live;
+    input.shop.localTime.date = '2026-11-30'; // last day of the November bundles (the December ones pick products, not these collections)
     sets.forEach((c, i) => input.cart.lines.push({
       id: 'gid://shopify/CartLine/set' + i, quantity: 2, cost: { amountPerQuantity: { amount: '59.99' } },
       merchandise: { __typename: 'ProductVariant', id: c.variantId, product: { id: 'gid://shopify/Product/set' + i },

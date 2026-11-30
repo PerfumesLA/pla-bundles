@@ -8,9 +8,10 @@ const mix = (o = {}) => ({ id: 'm', type: 'mix', price: '100.00', quantity: 2, c
 const set = (o = {}) => ({ id: 's', type: 'fixed', price: '50.00', components: [{ variantId: 'v1', quantity: 1 }, { variantId: 'v2', quantity: 2 }], ...o });
 
 describe('live config round trip', () => {
-  test('the 5 live bundles load and save unchanged (same JSON the function reads today)', () => {
+  test('the live bundles (November + scheduled December) load and save unchanged (same JSON the function reads)', () => {
     const cfg = parseConfig(JSON.stringify(file));
-    expect(cfg.bundles.map((b) => b.id)).toEqual(['holiday-1000', 'holiday-500', '2x100', '3x100', '2x150']);
+    expect(cfg.bundles.map((b) => b.id)).toEqual(['holiday-1000', 'holiday-500', '2x100', '3x100', '2x150',
+      'dec26-2x100', 'dec26-3x100', 'dec26-2x150', 'dec26-holiday-1000', 'dec26-holiday-500']);
     const out = buildConfig(cfg, cfg.bundles);
     expect(out.collectionIds).toEqual(file.collectionIds);
     expect(out.bundles).toEqual(file.bundles);
@@ -20,7 +21,8 @@ describe('live config round trip', () => {
 
   test('a config saved before names existed shows readable names', () => {
     const old = file.bundles.map(({ name, ...b }) => b);
-    expect(old.map(displayName)).toEqual(['holiday-1000', 'holiday-500', '2 x $100', '3 x $100', '2 x $150']);
+    expect(old.map(displayName)).toEqual(['holiday-1000', 'holiday-500', '2 x $100', '3 x $100', '2 x $150',
+      '2 x $100', '3 x $100', '2 x $150', 'dec26-holiday-1000', 'dec26-holiday-500']);
     expect(displayName({ type: 'mix', quantity: 2, price: '99.50' })).toBe('2 x $99.50');
   });
 

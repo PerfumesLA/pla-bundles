@@ -200,7 +200,7 @@ describe('live config (config/bundles.json)', () => {
   const cfg = JSON.parse(readFileSync(new URL('../../../config/bundles.json', import.meta.url)));
 
   test('every mix collection is in collectionIds (the input query needs it)', () => {
-    for (const b of cfg.bundles.filter((x) => x.type === 'mix')) expect(cfg.collectionIds).toContain(b.collectionId);
+    for (const b of cfg.bundles.filter((x) => x.type === 'mix' && x.collectionId)) expect(cfg.collectionIds).toContain(b.collectionId);
   });
 
   test('$500 and $1,000 sets charge exactly their price with today\'s component prices', () => {

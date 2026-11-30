@@ -1,5 +1,5 @@
 {
-  "_comment": "Source of truth and backup for PLA Bundles. The admin UI (Discounts > PLA Bundles (BUNDLE)) edits the same data live in the discount metafield ($app / function-configuration); after UI changes run `node scripts/pull.mjs` to copy them back here (read-only, see docs/AGENT.md). scripts/vars.mjs config writes this file to the discount. collectionIds is rebuilt from the active mix bundles on every write. active:false pauses a bundle. name is the label shown in the admin.",
+  "_comment": "Source of truth and backup for PLA Bundles. The admin UI (Discounts > PLA Bundles (BUNDLE)) edits the same data live in the discount metafield ($app / function-configuration); after UI changes run `node scripts/pull.mjs` to copy them back here (read-only, see docs/AGENT.md). scripts/vars.mjs config writes this file to the discount. collectionIds is rebuilt from the active mix bundles on every write. active:false pauses a bundle. name is the label shown in the admin. 2026-11-30: November bundles end 2026-11-30; December bundles (dec26-*, picked products, from config/bundles-december-2026.json) start 2026-12-01 00:00 PT with no end date.",
   "message": "BUNDLE",
   "collectionIds": [
     "gid://shopify/Collection/472585535523",
@@ -92,7 +92,8 @@
           "variantId": "gid://shopify/ProductVariant/44261650923555",
           "quantity": 1
         }
-      ]
+      ],
+      "endsOn": "2026-11-30"
     },
     {
       "id": "holiday-500",
@@ -151,7 +152,8 @@
           "quantity": 1
         }
       ],
-      "product": "500-holiday-collection"
+      "product": "500-holiday-collection",
+      "endsOn": "2026-11-30"
     },
     {
       "id": "2x100",
@@ -160,7 +162,8 @@
       "quantity": 2,
       "collectionId": "gid://shopify/Collection/472585535523",
       "name": "2 x $100",
-      "collection": "2-x-100-september-2026"
+      "collection": "2-x-100-september-2026",
+      "endsOn": "2026-11-30"
     },
     {
       "id": "3x100",
@@ -169,7 +172,8 @@
       "quantity": 3,
       "collectionId": "gid://shopify/Collection/472585568291",
       "name": "3 x $100",
-      "collection": "2-x-100-september-2026-copy"
+      "collection": "2-x-100-september-2026-copy",
+      "endsOn": "2026-11-30"
     },
     {
       "id": "2x150",
@@ -178,7 +182,224 @@
       "quantity": 2,
       "collectionId": "gid://shopify/Collection/473860866083",
       "name": "2 x $150",
-      "collection": "2-x-100-copy"
+      "collection": "2-x-100-copy",
+      "endsOn": "2026-11-30"
+    },
+    {
+      "id": "dec26-2x100",
+      "name": "2 x $100 December",
+      "type": "mix",
+      "price": "100.00",
+      "quantity": 2,
+      "productIds": [
+        "gid://shopify/Product/6658155151395",
+        "gid://shopify/Product/4595387367459",
+        "gid://shopify/Product/4256402669603",
+        "gid://shopify/Product/6599017889827",
+        "gid://shopify/Product/7102675353635",
+        "gid://shopify/Product/4257560625187",
+        "gid://shopify/Product/7018152820771",
+        "gid://shopify/Product/4267175936035",
+        "gid://shopify/Product/4256514768931",
+        "gid://shopify/Product/4256347029539",
+        "gid://shopify/Product/6690604417059",
+        "gid://shopify/Product/4256448282659",
+        "gid://shopify/Product/7326554914851",
+        "gid://shopify/Product/4633836486691",
+        "gid://shopify/Product/6861458210851",
+        "gid://shopify/Product/7033511804963",
+        "gid://shopify/Product/7288692015139",
+        "gid://shopify/Product/7159043948579",
+        "gid://shopify/Product/7193785761827",
+        "gid://shopify/Product/7336287731747",
+        "gid://shopify/Product/7323004076067"
+      ],
+      "startsOn": "2026-12-01"
+    },
+    {
+      "id": "dec26-3x100",
+      "name": "3 x $100 December",
+      "type": "mix",
+      "price": "100.00",
+      "quantity": 3,
+      "productIds": [
+        "gid://shopify/Product/4258149564451",
+        "gid://shopify/Product/6728935899171",
+        "gid://shopify/Product/7041045528611",
+        "gid://shopify/Product/7141873352739",
+        "gid://shopify/Product/7136863617059",
+        "gid://shopify/Product/6950216302627",
+        "gid://shopify/Product/7058423775267",
+        "gid://shopify/Product/4256403652643",
+        "gid://shopify/Product/6891983503395",
+        "gid://shopify/Product/6869595455523",
+        "gid://shopify/Product/4571425669155",
+        "gid://shopify/Product/4619398053923",
+        "gid://shopify/Product/7201074741283",
+        "gid://shopify/Product/4256405454883",
+        "gid://shopify/Product/4264080441379",
+        "gid://shopify/Product/7267773710371",
+        "gid://shopify/Product/7340551700515",
+        "gid://shopify/Product/7162276544547"
+      ],
+      "startsOn": "2026-12-01"
+    },
+    {
+      "id": "dec26-2x150",
+      "name": "2 x $150 December",
+      "type": "mix",
+      "price": "150.00",
+      "quantity": 2,
+      "productIds": [
+        "gid://shopify/Product/4257557938211",
+        "gid://shopify/Product/4257561247779",
+        "gid://shopify/Product/7212961759267",
+        "gid://shopify/Product/6741985263651",
+        "gid://shopify/Product/4852426932259",
+        "gid://shopify/Product/4256405192739",
+        "gid://shopify/Product/4267012849699",
+        "gid://shopify/Product/4264080900131",
+        "gid://shopify/Product/4257951023139",
+        "gid://shopify/Product/7130272497699",
+        "gid://shopify/Product/4623657074723"
+      ],
+      "startsOn": "2026-12-01"
+    },
+    {
+      "id": "dec26-holiday-1000",
+      "name": "$1,000 Holiday Collection December",
+      "type": "fixed",
+      "price": "1000.00",
+      "components": [
+        {
+          "variantId": "gid://shopify/ProductVariant/30737899749411",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30737904238627",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/41897436413987",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40116646641699",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/39630767423523",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/39843653746723",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30740940259363",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30733819674659",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/42205404299299",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/44217318539299",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40164436836387",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/32254397579299",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30734222393379",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30732698288163",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/32180898201635",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30733817380899",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40799446401059",
+          "quantity": 1
+        }
+      ],
+      "product": "1000-holiday-collection",
+      "extras": [
+        {
+          "variantId": "gid://shopify/ProductVariant/44261650923555",
+          "quantity": 1
+        }
+      ],
+      "startsOn": "2026-12-01"
+    },
+    {
+      "id": "dec26-holiday-500",
+      "name": "$500 Holiday Collection December",
+      "type": "fixed",
+      "price": "500.00",
+      "components": [
+        {
+          "variantId": "gid://shopify/ProductVariant/32254511775779",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30737263984675",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40610137309219",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30737908891683",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30743242211363",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40125729832995",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/39603424591907",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40171074551843",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30744566104099",
+          "quantity": 1
+        }
+      ],
+      "product": "500-holiday-collection",
+      "extras": [
+        {
+          "variantId": "gid://shopify/ProductVariant/44261650923555",
+          "quantity": 1
+        }
+      ],
+      "startsOn": "2026-12-01"
     }
   ]
 }
