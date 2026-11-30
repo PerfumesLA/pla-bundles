@@ -1,0 +1,7 @@
+# Updates the bundles (config/bundles.json) on the existing discount. Takes effect on the next cart update.
+mutation SetPlaBundlesConfig($metafields: [MetafieldsSetInput!]!) {
+  metafieldsSet(metafields: $metafields) {
+    metafields { key updatedAt }
+    userErrors { field message }
+  }
+}

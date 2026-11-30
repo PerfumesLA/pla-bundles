@@ -1,0 +1,23 @@
+{%- comment -%} One product in the Mix & Match picker. Sold-out products show but can't be picked. {%- endcomment -%}
+{%- assign v = p.selected_or_first_available_variant -%}
+<li class="plab-card{% unless p.available %} is-out{% endunless %}" data-plab-card>
+  {%- if p.featured_image -%}{{ p.featured_image | image_url: width: 400 | image_tag: class: 'plab-card__img', loading: 'lazy', alt: p.title, sizes: '(min-width: 750px) 200px, 45vw' }}{%- endif -%}
+  <a class="plab-card__name" href="{{ p.url }}">{{ p.title | escape }}</a>
+  {%- if p.variants.size > 1 -%}
+    <select class="plab-card__variant" data-plab-variant aria-label="{{ 'pla_bundles.option' | t }} {{ p.title | escape }}">
+      {%- for x in p.variants -%}<option value="{{ x.id }}" data-price="{{ x.price }}"{% unless x.available %} disabled{% endunless %}{% if x.id == v.id %} selected{% endif %}>{{ x.title | escape }} · {{ x.price | money }}</option>{%- endfor -%}
+    </select>
+  {%- else -%}
+    <span class="plab-card__price">{%- if v.compare_at_price > v.price -%}<s>{{ v.compare_at_price | money }}</s> {% endif -%}{{ v.price | money }}</span>
+    <input type="hidden" data-plab-variant value="{{ v.id }}" data-price="{{ v.price }}">
+  {%- endif -%}
+  {%- if p.available -%}
+    <div class="plab-card__qty">
+      <button type="button" class="plab-card__step" data-plab-dec aria-label="{{ 'pla_bundles.remove' | t }} {{ p.title | escape }}" disabled>−</button>
+      <span class="plab-card__n" data-plab-n>0</span>
+      <button type="button" class="plab-card__step" data-plab-inc aria-label="{{ 'pla_bundles.add' | t }} {{ p.title | escape }}">+</button>
+    </div>
+  {%- else -%}
+    <span class="plab__out">{{ 'pla_bundles.sold_out' | t }}</span>
+  {%- endif -%}
+</li>

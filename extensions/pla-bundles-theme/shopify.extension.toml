@@ -1,0 +1,5 @@
+# Storefront blocks for any theme (Online Store 2.0): add them in the theme editor, nothing is added automatically.
+# They read the app-data metafield pla_bundles.storefront, written by Apps > PLA Bundles on every save.
+name = "PLA Bundles storefront"
+type = "theme"
+uid = "1f3810bd-5948-ed13-acdb-4b2b31b67e62a5aeb39c"

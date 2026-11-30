@@ -1,0 +1,7 @@
+# Opens the pilot discount to every shopper (context ALL). Rollback = discount-deactivate.graphql.
+mutation OpenPlaBundles($id: ID!, $discount: DiscountAutomaticAppInput!) {
+  discountAutomaticAppUpdate(id: $id, automaticAppDiscount: $discount) {
+    automaticAppDiscount { discountId status }
+    userErrors { field message }
+  }
+}

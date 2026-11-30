@@ -1,0 +1,16 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "PLA Bundles settings"
+description = "Create, edit, pause and remove bundles."
+handle = "pla-bundles-ui"
+uid = "7fbc5a56-368d-b833-9116-3711d0188474bdab1662"
+type = "ui_extension"
+
+[[extensions.targeting]]
+module = "./src/Settings.jsx"
+target = "admin.discount-details.function-settings.render"
+
+[[extensions.metafields]]
+namespace = "$app"
+key = "function-configuration"

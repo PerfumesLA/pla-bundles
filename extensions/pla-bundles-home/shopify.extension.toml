@@ -1,0 +1,14 @@
+# Apps > PLA Bundles: the app itself (list, create, edit, pause, duplicate, delete bundles; bundle discount on/off).
+# Shopify hosts this extension (admin.app.home.render, custom-distribution apps only): no server, nothing to host.
+api_version = "2026-10"
+
+[[extensions]]
+name = "PLA Bundles"
+description = "Create and manage bundles."
+handle = "pla-bundles-home"
+uid = "5b564278-aa9c-6ab7-1ce3-eeb8ca170c49c7637dcb"
+type = "ui_extension"
+
+  [[extensions.targeting]]
+  module = "./src/Home.jsx"
+  target = "admin.app.home.render"

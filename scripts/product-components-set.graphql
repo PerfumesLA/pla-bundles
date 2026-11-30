@@ -1,0 +1,7 @@
+# Writes pla.bundle_components on the $500 / $1,000 bundle products (list the theme shows). Needs write_products: run it from the admin GraphiQL or ask Claude via the Shopify connector, after Santiago says yes.
+mutation SetBundleComponents($metafields: [MetafieldsSetInput!]!) {
+  metafieldsSet(metafields: $metafields) {
+    metafields { key updatedAt }
+    userErrors { field message }
+  }
+}

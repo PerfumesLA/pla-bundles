@@ -1,0 +1,54 @@
+// App home data layer with a fake shopify.query: what gets written, and how a conflicting save is refused.
+import { describe, test, expect } from 'vitest';
+import { loadHome, saveBundles } from '../extensions/pla-bundles-home/src/api.js';
+
+const APP = 'gid://shopify/App/1';
+const engine = (id, status, app = APP, value = '{"message":"BUNDLE","collectionIds":[],"bundles":[]}') => ({
+  id, metafield: { value, compareDigest: 'd-' + id, updatedAt: 'x' },
+  discount: { __typename: 'DiscountAutomaticApp', title: 'PLA Bundles', status, asyncUsageCount: 0, context: { __typename: 'DiscountBuyerSelectionAll' }, appDiscountType: { app: { id: app } } },
+});
+const homeData = (nodes) => ({ data: { shop: { ianaTimezone: 'America/Los_Angeles' }, currentAppInstallation: { id: 'gid://shopify/AppInstallation/9', app: { id: APP } }, discountNodes: { nodes } } });
+
+describe('loadHome', () => {
+  test('picks the active discount of this app; ignores other apps (Fast Bundle)', async () => {
+    const h = await loadHome(async () => homeData([engine('gid://shopify/DiscountAutomaticNode/5', 'ACTIVE', 'gid://shopify/App/2'), engine('gid://shopify/DiscountAutomaticNode/3', 'EXPIRED'), engine('gid://shopify/DiscountAutomaticNode/2', 'ACTIVE')]));
+    expect(h.engine.id).toBe('gid://shopify/DiscountAutomaticNode/2');
+    expect(h.engines).toHaveLength(2);
+    expect(h.cfg.bundles).toEqual([]);
+  });
+
+  test('broken JSON: loads with an error and no config (nothing can be saved)', async () => {
+    const h = await loadHome(async () => homeData([engine('gid://shopify/DiscountAutomaticNode/2', 'ACTIVE', APP, '{oops')]));
+    expect(h.cfg).toBeNull();
+    expect(h.loadError).toMatch(/could not be read/);
+  });
+});
+
+describe('saveBundles', () => {
+  const home = { engine: { id: 'gid://shopify/DiscountAutomaticNode/2', metafield: { compareDigest: 'abc' } }, installationId: 'gid://shopify/AppInstallation/9', cfg: { message: 'BUNDLE', collectionIds: [], bundles: [] } };
+  const b = { id: 'duo', name: 'Duo', type: 'mix', price: '100', quantity: 2, collectionId: 'gid://shopify/Collection/1' };
+
+  test('writes the discount metafield with compareDigest, then the storefront copy with handles', async () => {
+    const calls = [];
+    const gql = async (q, { variables }) => {
+      calls.push(variables);
+      if (q.includes('nodes(ids')) return { data: { nodes: [{ __typename: 'Collection', id: 'gid://shopify/Collection/1', handle: 'duo-deals' }] } };
+      return { data: { metafieldsSet: { metafields: [{ key: 'k', compareDigest: 'new', updatedAt: 'now' }], userErrors: [] } } };
+    };
+    const r = await saveBundles(gql, home, [b]);
+    expect(calls[0].metafields[0]).toMatchObject({ ownerId: home.engine.id, namespace: '$app', key: 'function-configuration', compareDigest: 'abc' });
+    expect(JSON.parse(calls[0].metafields[0].value)).toMatchObject({ collectionIds: ['gid://shopify/Collection/1'], bundles: [{ price: '100.00' }] });
+    const sf = calls[2].metafields[0];
+    expect(sf).toMatchObject({ ownerId: home.installationId, namespace: 'pla_bundles', key: 'storefront' });
+    expect(JSON.parse(sf.value).bundles[0]).toMatchObject({ id: 'duo', collection: 'duo-deals' });
+    expect(r.metafield.compareDigest).toBe('new');
+    expect(r.storefrontError).toBeNull();
+  });
+
+  test('someone saved in between: plain-English refusal, storefront untouched', async () => {
+    let n = 0;
+    const gql = async () => (n++, { data: { metafieldsSet: { metafields: [], userErrors: [{ code: 'STALE_OBJECT', message: 'stale' }] } } });
+    await expect(saveBundles(gql, home, [b])).rejects.toThrow(/Someone else changed the bundles/);
+    expect(n).toBe(1);
+  });
+});

@@ -1,0 +1,184 @@
+{
+  "_comment": "Source of truth and backup for PLA Bundles. The admin UI (Discounts > PLA Bundles (BUNDLE)) edits the same data live in the discount metafield ($app / function-configuration); after UI changes run `node scripts/pull.mjs` to copy them back here (read-only, see docs/AGENT.md). scripts/vars.mjs config writes this file to the discount. collectionIds is rebuilt from the active mix bundles on every write. active:false pauses a bundle. name is the label shown in the admin.",
+  "message": "BUNDLE",
+  "collectionIds": [
+    "gid://shopify/Collection/472585535523",
+    "gid://shopify/Collection/472585568291",
+    "gid://shopify/Collection/473860866083"
+  ],
+  "bundles": [
+    {
+      "id": "holiday-1000",
+      "type": "fixed",
+      "price": "1000.00",
+      "components": [
+        {
+          "variantId": "gid://shopify/ProductVariant/30737899749411",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30737904238627",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30737908891683",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30743242211363",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30744566104099",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30746998439971",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30754992422947",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30757922242595",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/32254511775779",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/32980520501283",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/39495704412195",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/39843653746723",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40125729832995",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40171074551843",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40610137309219",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40706253914147",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40799446401059",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/41897436413987",
+          "quantity": 1
+        }
+      ],
+      "name": "$1,000 Holiday Collection",
+      "product": "1000-holiday-collection",
+      "extras": [
+        {
+          "variantId": "gid://shopify/ProductVariant/44261650923555",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "holiday-500",
+      "type": "fixed",
+      "price": "500.00",
+      "components": [
+        {
+          "variantId": "gid://shopify/ProductVariant/30737263984675",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30744566104099",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30746998439971",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30747007746083",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/30757922242595",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/32254511775779",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/32980520501283",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40125729832995",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40706253914147",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/40821660057635",
+          "quantity": 1
+        },
+        {
+          "variantId": "gid://shopify/ProductVariant/41897436413987",
+          "quantity": 1
+        }
+      ],
+      "name": "$500 Holiday Collection",
+      "extras": [
+        {
+          "variantId": "gid://shopify/ProductVariant/44261650923555",
+          "quantity": 1
+        }
+      ],
+      "product": "500-holiday-collection"
+    },
+    {
+      "id": "2x100",
+      "type": "mix",
+      "price": "100.00",
+      "quantity": 2,
+      "collectionId": "gid://shopify/Collection/472585535523",
+      "name": "2 x $100.00",
+      "collection": "2-x-100-september-2026"
+    },
+    {
+      "id": "3x100",
+      "type": "mix",
+      "price": "100.00",
+      "quantity": 3,
+      "collectionId": "gid://shopify/Collection/472585568291",
+      "name": "3 x $100.00",
+      "collection": "2-x-100-september-2026-copy"
+    },
+    {
+      "id": "2x150",
+      "type": "mix",
+      "price": "150.00",
+      "quantity": 2,
+      "collectionId": "gid://shopify/Collection/473860866083",
+      "name": "2 x $150",
+      "collection": "2-x-100-copy"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+# $collectionIds comes from the discount's metafield ($app / function-configuration), key "collectionIds".
+query CartInput($collectionIds: [ID!]!) {
+  cart {
+    lines {
+      id
+      quantity
+      cost {
+        amountPerQuantity {
+          amount
+        }
+      }
+      merchandise {
+        __typename
+        ... on ProductVariant {
+          id
+          product {
+            id
+          }
+          inCollections(ids: $collectionIds) {
+            collectionId
+            isMember
+          }
+        }
+      }
+    }
+  }
+  shop {
+    localTime {
+      date
+    }
+  }
+  discount {
+    discountClasses
+    metafield(key: "function-configuration") {
+      jsonValue
+    }
+  }
+}

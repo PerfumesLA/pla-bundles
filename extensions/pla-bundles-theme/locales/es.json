@@ -1,0 +1,37 @@
+{
+  "pla_bundles": {
+    "sold_out": "Agotado",
+    "normal_price": {
+      "one": "Precio normal del producto",
+      "other": "Precio normal de los {{ count }} productos"
+    },
+    "bundle_price": "Precio del bundle",
+    "you_save": "Ahorras {{ amount }}",
+    "set_unavailable": {
+      "one": "No disponible: 1 producto agotado",
+      "other": "No disponible: {{ count }} productos agotados"
+    },
+    "add_set": {
+      "one": "Agregar el producto · {{ price }}",
+      "other": "Agregar los {{ count }} productos · {{ price }}"
+    },
+    "rule": {
+      "one": "{{ count }} a elección por {{ price }}",
+      "other": "{{ count }} a elección por {{ price }}"
+    },
+    "you_save_js": "Ahorras {amount}",
+    "pick_more": "Elige {n} más",
+    "ready": "{done} bundle(s) listo(s)",
+    "add_bundle": "Agregar bundle al carrito",
+    "option": "Opción de",
+    "add": "Agregar",
+    "remove": "Quitar",
+    "free": "Gratis",
+    "part_of": "Parte de {{ name }}",
+    "see_deal": "Ver la oferta",
+    "set_rule": {
+      "one": "{{ count }} producto por {{ price }}",
+      "other": "{{ count }} productos por {{ price }}"
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{%- comment -%}
+  Mix & Match picker (replaces Fast Bundle's /pages/collection-bundle?b=… page): shoppers pick N items, see the bundle
+  price and saving as they go, and add them to the cart in one click. Works on any template: on a collection page it finds
+  the bundle built on that collection; elsewhere (e.g. a page) type the bundle id in the block settings.
+{%- endcomment -%}
+{%- capture bid -%}{%- render 'pla-bundles-find', bundle_id: block.settings.bundle_id, type: 'mix', collection_handle: collection.handle -%}{%- endcapture -%}
+{%- assign bid = bid | strip -%}
+{%- assign bundle = nil -%}
+{%- for b in app.metafields.pla_bundles.storefront.value.bundles -%}{%- if b.id == bid -%}{%- assign bundle = b -%}{%- endif -%}{%- endfor -%}
+
+{%- if bundle -%}
+  {%- assign price = bundle.price | times: 100 | round -%}
+  {%- assign limit = block.settings.limit -%}{%- assign price_m = price | money -%}
+  <div class="plab plab-mix" {{ block.shopify_attributes }} style="--plab-accent: {{ block.settings.accent }}"
+    data-plab-mix data-n="{{ bundle.quantity }}" data-price="{{ price }}" data-after="{{ block.settings.after_add }}"
+    data-t-pick="{{ 'pla_bundles.pick_more' | t | escape }}" data-t-ready="{{ 'pla_bundles.ready' | t | escape }}"
+    data-t-add="{{ 'pla_bundles.add_bundle' | t | escape }}" data-t-save="{{ 'pla_bundles.you_save_js' | t | escape }}">
+    <div class="plab-mix__head">
+      <h3 class="plab__heading">{{ block.settings.heading | default: bundle.name | escape }}</h3>
+      <p class="plab-mix__rule">{{ 'pla_bundles.rule' | t: count: bundle.quantity, price: price_m }}</p>
+    </div>
+    <ul class="plab-mix__grid" role="list">
+      {%- if bundle.collection -%}
+        {%- for p in collections[bundle.collection].products limit: limit -%}{%- render 'pla-bundles-card', p: p -%}{%- endfor -%}
+      {%- else -%}
+        {%- for h in bundle.products limit: 20 -%}{%- assign p = all_products[h] -%}{%- if p.id -%}{%- render 'pla-bundles-card', p: p -%}{%- endif -%}{%- endfor -%}
+      {%- endif -%}
+    </ul>
+    <div class="plab-mix__tray" data-plab-tray>
+      <div class="plab-mix__slots" data-plab-slots aria-hidden="true">{%- for i in (1..bundle.quantity) -%}<span class="plab-mix__slot"></span>{%- endfor -%}</div>
+      <div class="plab-mix__status">
+        <p class="plab-mix__count" data-plab-count role="status" aria-live="polite"></p>
+        <p class="plab__save" data-plab-saving></p>
+      </div>
+      <button type="button" class="plab__btn" data-plab-add-mix disabled>{{ 'pla_bundles.add_bundle' | t }}</button>
+      <p class="plab__msg" data-plab-msg role="status" aria-live="polite"></p>
+    </div>
+  </div>
+{%- elsif request.design_mode -%}
+  <div class="plab plab--empty" {{ block.shopify_attributes }}>PLA Bundles: no active Mix &amp; Match for this page. On a collection page it finds the bundle built on that collection; elsewhere type the bundle id (Apps &gt; PLA Bundles).</div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Bundle: Mix & Match",
+  "target": "section",
+  "javascript": "pla-bundles.js",
+  "stylesheet": "pla-bundles.css",
+  "settings": [
+    { "type": "paragraph", "content": "Shoppers pick the items of a Mix & Match bundle and add them in one click. On a collection page it finds the bundle built on that collection." },
+    { "type": "text", "id": "bundle_id", "label": "Bundle id", "info": "Needed outside collection pages, e.g. 2x100. Shown in Apps > PLA Bundles." },
+    { "type": "text", "id": "heading", "label": "Heading", "info": "Empty = the bundle's name" },
+    { "type": "range", "id": "limit", "label": "Products shown", "min": 4, "max": 50, "step": 2, "default": 50 },
+    { "type": "color", "id": "accent", "label": "Button color", "default": "#820028" },
+    { "type": "select", "id": "after_add", "label": "After adding", "default": "cart", "options": [
+      { "value": "cart", "label": "Go to the cart page" },
+      { "value": "stay", "label": "Stay (theme opens its cart drawer)" }
+    ] }
+  ]
+}
+{% endschema %}

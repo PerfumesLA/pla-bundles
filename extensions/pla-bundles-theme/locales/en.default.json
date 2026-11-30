@@ -1,0 +1,37 @@
+{
+  "pla_bundles": {
+    "sold_out": "Sold out",
+    "normal_price": {
+      "one": "Normal price of the item",
+      "other": "Normal price of the {{ count }} items"
+    },
+    "bundle_price": "Bundle price",
+    "you_save": "You save {{ amount }}",
+    "set_unavailable": {
+      "one": "Not available: 1 item is sold out",
+      "other": "Not available: {{ count }} items are sold out"
+    },
+    "add_set": {
+      "one": "Add the item · {{ price }}",
+      "other": "Add the {{ count }} items · {{ price }}"
+    },
+    "rule": {
+      "one": "Any {{ count }} for {{ price }}",
+      "other": "Any {{ count }} for {{ price }}"
+    },
+    "you_save_js": "You save {amount}",
+    "pick_more": "Pick {n} more",
+    "ready": "{done} bundle(s) ready",
+    "add_bundle": "Add bundle to cart",
+    "option": "Option for",
+    "add": "Add",
+    "remove": "Remove",
+    "free": "Free",
+    "part_of": "Part of {{ name }}",
+    "see_deal": "See the deal",
+    "set_rule": {
+      "one": "{{ count }} item for {{ price }}",
+      "other": "{{ count }} items for {{ price }}"
+    }
+  }
+}

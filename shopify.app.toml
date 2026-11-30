@@ -1,0 +1,32 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "ab9ac406112216da39c4663f60f3db66"
+name = "PLA Bundles"
+application_url = "https://santiago-pla.github.io/pla-bundles/"
+embedded = true
+
+[webhooks]
+api_version = "2027-01"
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+# read_products: the admin UI shows collection / product names and normal prices.
+scopes = "write_discounts,read_products"
+
+# The app home (extensions/pla-bundles-home) reads and writes the Admin API as the staff member who opened it.
+[access.admin]
+direct_api_mode = "online"
+embedded_app_direct_api_access = true
+
+[auth]
+redirect_urls = [ "https://santiago-pla.github.io/pla-bundles/" ]
+
+[build]
+automatically_update_urls_on_dev = true
+
+# The bundle config the function reads; merchant_read_write lets the admin UI (Discounts page) save it.
+[discount.metafields.app.function-configuration]
+type = "json"
+name = "PLA Bundles config"
+access.admin = "merchant_read_write"
+access.storefront = "none"

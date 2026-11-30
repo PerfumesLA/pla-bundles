@@ -1,0 +1,108 @@
+# Using PLA Bundles
+
+For the store team. Everything happens in Shopify admin: **Apps > PLA Bundles**. No code, no other app.
+
+## Open the app
+
+1. Shopify admin, left menu: **Apps**, then **PLA Bundles** (or open `admin.shopify.com/store/perfumes-los-angeles/apps/pla-bundles`).
+2. You see **Bundle pricing** (on/off and who gets it) and the list of bundles.
+
+![Bundle list](screenshots/01-bundle-list.jpg)
+
+Each row: name and type, the offer ("Any 2 for $100.00", "11 items for $500.00") with its collection or products,
+status, dates, and actions.
+
+| Status | Meaning |
+|---|---|
+| Active | Shoppers get it now. |
+| Scheduled | Starts on its start date. |
+| Ended | Its end date has passed. Edit the dates to bring it back, or delete it. |
+| Paused | Turned off by hand. Turn it on again from **⋯ > Turn on**. |
+
+## Create a Mix & Match ("any 2 for $100")
+
+1. Click **Create bundle** (top right), then **Mix & Match**.
+
+![Choose the bundle type](screenshots/04-create-type.jpg)
+
+2. **Name**: what you'll see in the list, e.g. `2 x $100 December`.
+3. **Shoppers pick from**:
+   - **A collection**: click **Choose collection**. New products added to that collection join the deal automatically.
+   - **Products I pick**: click **Pick products** and tick them.
+4. **How many items make one bundle**: e.g. `2`.
+5. **Bundle price**: what the shopper pays for those items together, e.g. `100`.
+   Check the **Price preview**: it shows what the cheapest and the most expensive picks would cost. A red or yellow note means some
+   (or all) picks would cost less than the bundle price; those carts pay normal price, never more.
+6. Optional: **Start date** / **End date** (store time, both days included) and **Cart label** (e.g. `Bundle: 2 for $100`; it must
+   contain the word Bundle).
+7. Click **Save** (top right). The bundle is live at once (or on its start date).
+
+![Editing a Mix & Match](screenshots/02-edit-mix.jpg)
+![Price preview](screenshots/03-price-preview.jpg)
+
+## Create a fixed set ("these 11 for $500")
+
+1. **Create bundle** > **Fixed set**.
+2. **Name**, then **Choose products** and tick the exact variants (size) in the set. Change **Qty** if the set has 2 of something.
+3. **Bundle product page** (optional): the product page that sells the set, e.g. *The $500 Holiday Collection*. The storefront
+   "fixed set" block shows the set on that page.
+4. **Free gift** (optional): **Add a gift** and pick it (search `GiftGold` for the Surprise Gift). The storefront block adds it
+   with the set when it's in stock. The set price never depends on it.
+5. **Bundle price**, dates and cart label as above. The preview shows the normal price of the set and the saving.
+6. **Save**.
+
+![Fixed set with its free gift and product page](screenshots/05-fixed-set-gift.jpg)
+
+All items of the set must be in the cart for the price to apply. If one item sells out, the set can't be bought (the storefront
+block says so).
+
+## Change, pause, copy, delete
+
+- **Edit** on the row: change anything, then **Save**. **Cancel** leaves it as it was.
+- **⋯ > Pause**: stops it now and keeps it for later. **⋯ > Turn on** brings it back.
+- **⋯ > Duplicate**: makes a paused copy, e.g. to prepare next month's version. Edit it, set dates, turn it on.
+- **⋯ > Delete**: asks first. Can't be undone; use Pause if you may need it again.
+
+![Delete asks first](screenshots/07-delete-confirm.jpg)
+
+Monthly change example (December 2 x $100 → 4 x $100): **Duplicate** the 2 x $100 row, edit the copy (name, `4` items, collection,
+dates from Dec 1), turn it on; set an end date on the old one (Nov 30). Both are ready ahead of time and switch by themselves.
+
+## Bundle pricing (the switch at the top)
+
+- **On / Off**: **Turn off all bundles** stops every bundle price at once (the bundles are kept). **Turn on bundle pricing** restarts.
+- **Test mode**: only test customers on the discount get bundle prices. **Open to all shoppers** makes them public; do it only after
+  test carts look right.
+- **View discount** opens the discount behind the app. Don't change its Eligibility, dates or Combinations there.
+
+## How shoppers get the price
+
+- Automatic in cart and checkout when the cart has a complete bundle, however the items were added. No code.
+- Each item stays its own cart line; the saving shows as a discount on those lines (titled `BUNDLE` or your cart label).
+- Bundles don't stack with other discounts (tier codes, Top 50, codes): Shopify keeps whichever gives the shopper more.
+- Extra items beyond a full bundle pay normal price; the cheapest ones are the extras.
+
+## If something looks wrong
+
+| You see | Do this |
+|---|---|
+| "Someone else changed the bundles…" | Another tab or person saved first. Click **Refresh**, redo your change. |
+| A field in red | Fix it; nothing was saved (example below). |
+| "No saving: check the price" on a row | The bundle price is not lower than the items' normal price. Lower it or change the items. |
+| A cart doesn't get the bundle price | Check the bundle is Active, the items are in its collection / list, the set is complete, and no better discount won. |
+| Anything else | Turn the bundle off with **⋯ > Pause** and tell Santiago. |
+
+![A field in red blocks the save](screenshots/06-validation.jpg)
+
+## Storefront blocks (for whoever edits the theme)
+
+Three blocks come with the app. Nothing shows on the store until someone adds them in the theme editor
+(**Online Store > Themes > Customize**, choose the template, **Add block > Apps**):
+
+| Block | Template | What shoppers see |
+|---|---|---|
+| **Bundle: fixed set** | Product (the set's page, e.g. The $500 Holiday Collection) | The list of the set, normal price vs bundle price, saving, and "Add the N items". Disabled with a reason if an item is sold out. |
+| **Bundle: Mix & Match** | Collection (finds the bundle built on that collection), or any page with the bundle id typed in | Products with + / −, slots that fill up, "Pick 1 more", the saving, and "Add bundle to cart". |
+| **Bundle: offers** | Product | "Part of 2 x $100 · Any 2 for $100.00 · See the deal" on every product that's in a bundle. |
+
+Block settings: heading, button color, and what happens after adding (go to the cart, or stay and let the theme open its drawer).

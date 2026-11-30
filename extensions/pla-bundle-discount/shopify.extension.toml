@@ -1,0 +1,26 @@
+api_version = "2026-07"
+
+[[extensions]]
+name = "PLA Bundles"
+handle = "pla-bundle-discount"
+uid = "d15961f2-6fb4-15b5-c011-1b6319f98c92a685ea94"
+type = "function"
+description = "Mix & match (any N from a collection for $X) and fixed-price bundles. Replaces Fast Bundle."
+
+  [[extensions.targeting]]
+  target = "cart.lines.discounts.generate.run"
+  input_query = "src/cart_lines_discounts_generate_run.graphql"
+  export = "cart-lines-discounts-generate-run"
+
+  [extensions.build]
+  command = ""
+  path = "dist/function.wasm"
+
+  # Feeds $collectionIds in the input query from the discount's own metafield (key "collectionIds" of the JSON).
+  [extensions.input.variables]
+  namespace = "$app"
+  key = "function-configuration"
+
+  # Admin UI to manage the bundles (extensions/pla-bundles-ui), shown on the discount's page.
+  [extensions.ui]
+  handle = "pla-bundles-ui"

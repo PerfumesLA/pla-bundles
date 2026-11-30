@@ -1,0 +1,8 @@
+# Rollback in one call: stops PLA Bundles at once (Fast Bundle's discount keeps working if it is still on).
+# Variables: {"id": "gid://shopify/DiscountAutomaticNode/..."}
+mutation StopPlaBundles($id: ID!) {
+  discountAutomaticDeactivate(id: $id) {
+    automaticDiscountNode { id }
+    userErrors { field message }
+  }
+}

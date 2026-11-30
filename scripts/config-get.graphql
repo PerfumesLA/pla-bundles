@@ -1,0 +1,7 @@
+# Reads the live bundle config (what the admin UI saved). Read-only: works with `shopify app execute` on the live store.
+query GetPlaBundlesConfig($id: ID!) {
+  discountNode(id: $id) {
+    id
+    metafield(namespace: "$app", key: "function-configuration") { value updatedAt }
+  }
+}

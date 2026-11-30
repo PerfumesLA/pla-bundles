@@ -1,0 +1,7 @@
+# Creates the automatic discount that runs the PLA Bundles function. Run once, as the app (shopify app execute).
+mutation CreatePlaBundles($discount: DiscountAutomaticAppInput!) {
+  discountAutomaticAppCreate(automaticAppDiscount: $discount) {
+    automaticAppDiscount { discountId title status startsAt combinesWith { productDiscounts orderDiscounts shippingDiscounts } }
+    userErrors { field message }
+  }
+}

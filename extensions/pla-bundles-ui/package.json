@@ -1,0 +1,11 @@
+{
+  "name": "pla-bundles-ui",
+  "version": "0.1.0",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@shopify/ui-extensions": "2026.10.2",
+    "preact": "10.29.2"
+  }
+}

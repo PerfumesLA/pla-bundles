@@ -1,0 +1,14 @@
+{
+  "name": "pla-bundles",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "workspaces": [
+    "extensions/*"
+  ],
+  "scripts": {
+    "test": "vitest run --dir tests && npm --workspaces --if-present test",
+    "deploy": "shopify app deploy"
+  }
+}
