@@ -21,7 +21,7 @@
     },
     "you_save_js": "Ahorras {amount}",
     "pick_more": "Elige {n} más",
-    "ready": "{done} bundle(s) listo(s)",
+    "ready": "{done} bundles completos",
     "add_bundle": "Agregar bundle al carrito",
     "option": "Opción de",
     "add": "Agregar",
@@ -32,6 +32,11 @@
     "set_rule": {
       "one": "{{ count }} producto por {{ price }}",
       "other": "{{ count }} productos por {{ price }}"
+    },
+    "ready_one": "Bundle completo",
+    "view_all": {
+      "one": "Ver el producto",
+      "other": "Ver los {{ count }} productos"
     }
   }
 }

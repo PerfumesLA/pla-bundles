@@ -66,10 +66,16 @@ The app is a custom-distribution app (needed for the Shopify-hosted app home). S
 Theme editor > choose a template > Add block > Apps:
 
 - **Bundle: fixed set** (product template): shows the set whose "Bundle product page" is the product being viewed, with an
-  "Add the N items" button. Disabled with a reason when an item is sold out.
+  "Add the N items" button. Disabled with a reason when an item is sold out. Long sets collapse to "View all N items". Hides the
+  theme's own Add to cart on that page (the set page's product is only a placeholder; setting can turn this off).
 - **Bundle: Mix & Match** (any template): on a collection page it finds the bundle built on that collection; elsewhere type the
-  bundle id. Shoppers pick items with + / −, see progress and saving, and add everything in one click.
-- **Bundle: offers** (product template): on every product that is part of a bundle, names the bundle and links to the deal.
+  bundle id. Shoppers pick items with + / −, see progress and saving, and add everything in one click. The collection must be
+  published to the Online Store sales channel (Liquid can't read other collections); otherwise the block hides itself.
+- **Bundle: offers** (product template): on every product that is part of a bundle, names the bundle and links to the deal
+  (set: its product page; Mix & Match: the "Mix & Match page" setting, else the collection).
+
+App blocks need a JSON template and a section that accepts `@app` blocks. Older themes with `templates/product.liquid` need that
+template turned into `product.json` first.
 
 Fixed sets can carry a free gift (`extras`, e.g. a $0 Surprise Gift) that the set block adds with the set; the price never
 depends on it.

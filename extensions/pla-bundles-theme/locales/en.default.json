@@ -21,7 +21,7 @@
     },
     "you_save_js": "You save {amount}",
     "pick_more": "Pick {n} more",
-    "ready": "{done} bundle(s) ready",
+    "ready": "{done} bundles complete",
     "add_bundle": "Add bundle to cart",
     "option": "Option for",
     "add": "Add",
@@ -32,6 +32,11 @@
     "set_rule": {
       "one": "{{ count }} item for {{ price }}",
       "other": "{{ count }} items for {{ price }}"
+    },
+    "ready_one": "Bundle complete",
+    "view_all": {
+      "one": "View the item",
+      "other": "View all {{ count }} items"
     }
   }
 }

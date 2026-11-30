@@ -31,6 +31,8 @@
   function busy(btn, on) { if (on) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy'); }
 
   document.addEventListener('click', function (e) {
+    var more = e.target.closest('[data-plab-more]');
+    if (more) { more.previousElementSibling.classList.remove('is-collapsed'); more.remove(); return; }
     var btn = e.target.closest('[data-plab-add]');
     if (!btn || btn.disabled || btn.getAttribute('aria-busy')) return;
     busy(btn, true);
@@ -76,7 +78,7 @@
       var rest = total % n, done = Math.floor(total / n);
       var filled = rest || (total ? n : 0);
       for (var i = 0; i < slots.length; i++) slots[i].classList.toggle('is-filled', i < filled);
-      count.textContent = rest ? root.getAttribute('data-t-pick').replace('{n}', n - rest) : total ? root.getAttribute('data-t-ready').replace('{done}', done) : root.getAttribute('data-t-pick').replace('{n}', n);
+      count.textContent = rest ? root.getAttribute('data-t-pick').replace('{n}', n - rest) : total ? (done === 1 ? root.getAttribute('data-t-ready-one') : root.getAttribute('data-t-ready')).replace('{done}', done) : root.getAttribute('data-t-pick').replace('{n}', n);
       var s = saving(units, n, price);
       save.textContent = s > 0 ? root.getAttribute('data-t-save').replace('{amount}', fmt(s)) : '';
       add.disabled = !total || rest !== 0;
@@ -90,6 +92,20 @@
       update();
     });
     root.addEventListener('change', function (e) { if (e.target.closest('[data-plab-variant]')) update(); });
+    // Keep the tray (progress + button) on screen while shoppers browse the grid.
+    var tray = root.querySelector('[data-plab-tray]'), grid = root.querySelector('.plab-mix__grid');
+    if (tray && grid && 'IntersectionObserver' in window) {
+      var spot = document.createElement('div'), gridIn = false, spotIn = true;
+      tray.parentNode.insertBefore(spot, tray);
+      var float = function () {
+        var on = gridIn && !spotIn;
+        if (on === tray.classList.contains('is-floating')) return;
+        spot.style.height = on ? tray.offsetHeight + 'px' : '';
+        tray.classList.toggle('is-floating', on);
+      };
+      new IntersectionObserver(function (e) { gridIn = e[0].isIntersecting; float(); }).observe(grid);
+      new IntersectionObserver(function (e) { spotIn = e[0].isIntersecting || e[0].boundingClientRect.top < 0; float(); }).observe(spot);
+    }
     add.addEventListener('click', function () {
       if (add.disabled || add.getAttribute('aria-busy')) return;
       var byId = {};

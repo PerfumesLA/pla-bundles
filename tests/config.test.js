@@ -20,7 +20,8 @@ describe('live config round trip', () => {
 
   test('a config saved before names existed shows readable names', () => {
     const old = file.bundles.map(({ name, ...b }) => b);
-    expect(old.map(displayName)).toEqual(['holiday-1000', 'holiday-500', '2 x $100.00', '3 x $100.00', '2 x $150.00']);
+    expect(old.map(displayName)).toEqual(['holiday-1000', 'holiday-500', '2 x $100', '3 x $100', '2 x $150']);
+    expect(displayName({ type: 'mix', quantity: 2, price: '99.50' })).toBe('2 x $99.50');
   });
 
   test('empty or missing metafield gives an empty config; broken JSON throws (UI then refuses to save)', () => {

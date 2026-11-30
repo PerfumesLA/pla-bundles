@@ -23,11 +23,12 @@
       {%- elsif b.products contains product.handle -%}
         {%- assign hit = true -%}
       {%- endif -%}
+      {%- if hit and block.settings.mix_page != blank -%}{%- assign url = block.settings.mix_page | append: '#plab-' | append: b.id -%}{%- endif -%}
       {%- capture rule -%}{{ 'pla_bundles.rule' | t: count: b.quantity, price: price }}{%- endcapture -%}
     {%- endif -%}
     {%- if hit -%}
       <li class="plab-offer">
-        <span><strong>{{ 'pla_bundles.part_of' | t: name: b.name | escape }}</strong> · {{ rule }}</span>
+        <span><strong>{{ 'pla_bundles.part_of' | t: name: b.name | escape }}</strong><span class="plab-offer__rule">{{ rule }}</span></span>
         {%- if url != '' -%}<a class="plab-offer__link" href="{{ url }}">{{ 'pla_bundles.see_deal' | t }}</a>{%- endif -%}
       </li>
     {%- endif -%}
@@ -51,7 +52,8 @@
   "settings": [
     { "type": "paragraph", "content": "Lists the bundles this product is part of, with a link to each deal. Hidden when there is none." },
     { "type": "text", "id": "heading", "label": "Heading", "default": "Save with a bundle" },
-    { "type": "color", "id": "accent", "label": "Link color", "default": "#820028" }
+    { "type": "color", "id": "accent", "label": "Link color", "default": "#820028" },
+    { "type": "url", "id": "mix_page", "label": "Mix & Match page", "info": "Where Mix & Match links go (the page with the Mix & Match blocks). Empty = the bundle's collection page." }
   ]
 }
 {% endschema %}
