@@ -34,7 +34,8 @@ Apps > PLA Bundles (app home)  ──writes──▶  bundle discount's metafiel
 - Mix & Match: groups of N from the eligible items, most expensive first, so leftovers (charged in full) are the cheapest.
   A group only counts if its items cost more than the bundle price.
 - An item belongs to one bundle at most. When an item is eligible for two bundles, the split with the biggest saving wins.
-- Each group's saving is spread over its items by price, rounded to the cent, so every bundle charges exactly its price.
+- Each group's saving is spread over its items by price in whole cents (largest remainder), so every bundle charges exactly its
+  price and no item gets a negative discount or more than its own price. $0 items never fill a Mix & Match slot.
 - Paused bundles and bundles outside their dates (store timezone, both days included) are skipped.
 - The discount combines with no other discount, like Fast Bundle: Shopify keeps whichever discount gives the shopper more.
 - Discount title on the cart line: the bundle's cart label when set (must contain "Bundle"), else `BUNDLE`.
@@ -90,7 +91,9 @@ publish if it finds a secret or personal data. Change code in the private copy, 
 
 ## Limits
 
-- A cart with ~50+ items that are eligible for bundles can exceed Shopify's function instruction limit and get no bundle price
-  (largest real cart seen: 36 lines, about 8.1M of the 11M instructions). Port `bundles.js` to Rust if carts that big appear.
+- The discount function is Rust (`src/main.rs`, `src/bundles.rs`); `src/bundles.js` is the same math in JS for the app's price
+  preview and as the test reference (`tests/parity.test.js` runs both on 300 random carts). Instructions (limit 11M): 80 lines 2.4M,
+  200 lines 5.9M (x5 quantity 6.3M), 200 lines each in all 3 deals 9.2M (worst case). About 60% is Shopify's own input reading.
+  Building needs Rust: `rustup target add wasm32-unknown-unknown` and `~/.cargo/bin` on PATH (also for `npm test`).
 - Mix & Match picker shows up to 50 products of a collection, or 20 picked products.
 - Sales per bundle are not shown: that needs the `read_orders` scope. The app shows orders that used the bundle discount.

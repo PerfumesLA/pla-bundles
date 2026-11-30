@@ -10,11 +10,13 @@ description = "Mix & match (any N from a collection for $X) and fixed-price bund
   [[extensions.targeting]]
   target = "cart.lines.discounts.generate.run"
   input_query = "src/cart_lines_discounts_generate_run.graphql"
-  export = "cart-lines-discounts-generate-run"
+  export = "cart_lines_discounts_generate_run"
 
+  # Rust (src/main.rs + src/bundles.rs). src/*.js is the reference + admin preview, not deployed.
   [extensions.build]
-  command = ""
-  path = "dist/function.wasm"
+  command = "cargo build --target=wasm32-unknown-unknown --release"
+  path = "target/wasm32-unknown-unknown/release/pla-bundle-discount.wasm"
+  watch = ["src/**/*.rs"]
 
   # Feeds $collectionIds in the input query from the discount's own metafield (key "collectionIds" of the JSON).
   [extensions.input.variables]

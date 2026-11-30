@@ -17,9 +17,19 @@
  *   leftovers (charged in full) are the cheapest ones. A group only counts if it costs more than the price.
  * - a unit is used by one bundle at most; the mix bundles are tried in every order and the order
  *   with the biggest total saving wins (3 mix bundles = 6 orders).
- * - each group's saving is split over its units by price; rounded to the cent (same as Fast Bundle: 19.97 = 6.66 + 6.66 + 6.65), the last unit takes the rest,
- *   so every group charges exactly its price.
+ * - each group's saving is split over its units by price, in whole cents: every unit gets the floor of its share, then the cents
+ *   left go one each to the units with the biggest remainder (ties: first unit), same as Fast Bundle: 19.97 = 6.66 + 6.66 + 6.65.
+ *   So every group charges exactly its price and a unit's cut is never negative nor above its price ($0 units get 0).
+ * - $0 units never fill a Mix & Match slot; bundles with a price <= 0, a bad quantity or no components are skipped (the admin
+ *   rejects them; this is defence in depth).
+ *
+ * src/main.rs is the same algorithm in Rust (the deployed function); tests/parity.test.js checks both give the same output.
  */
+const posInt = (n) => Number.isInteger(n) && n >= 1;
+const valid = (b) =>
+  cents(b.price) > 0 &&
+  (b.type === 'mix' ? posInt(b.quantity) : b.type === 'fixed' && Array.isArray(b.components) && b.components.length > 0 && b.components.every((c) => posInt(c.quantity ?? 1)));
+
 export function isLive(b, today) {
   if (b.active === false) return false;
   if (!today) return true;
@@ -29,7 +39,7 @@ export function isLive(b, today) {
 const inMix = (b, line) => (b.collectionId ? line.collections.includes(b.collectionId) : !!b.productIds && b.productIds.includes(line.productId));
 
 export function planBundles(lines, allBundles, today, owners) {
-  const bundles = allBundles.filter((b) => isLive(b, today));
+  const bundles = allBundles.filter((b) => valid(b) && isLive(b, today));
   const fixed = bundles.filter((b) => b.type === 'fixed').sort((a, b) => cents(b.price) - cents(a.price));
   const mix = bundles.filter((b) => b.type === 'mix');
 
@@ -41,7 +51,7 @@ export function planBundles(lines, allBundles, today, owners) {
   const units = [];
   for (const l of lines) {
     const inFixed = byVariant[l.variantId];
-    if (!inFixed && !l.collections.length && !picked.has(l.productId)) continue;
+    if (!inFixed && (l.cents <= 0 || (!l.collections.length && !picked.has(l.productId)))) continue;
     for (let i = 0; i < l.quantity; i++) {
       const u = { line: l, cents: l.cents, used: false };
       units.push(u);
@@ -50,12 +60,16 @@ export function planBundles(lines, allBundles, today, owners) {
   }
 
   const result = {};
+  // saving < group total (price > 0), so floor(saving * c / total) < c and the +1 cents always fit under each unit's price.
   const add = (group, saving, id) => {
     const total = group.reduce((s, u) => s + u.cents, 0);
-    let given = 0;
+    const cuts = group.map((u) => Math.floor((saving * u.cents) / total));
+    const rest = group.map((u) => (saving * u.cents) % total);
+    let left = saving - cuts.reduce((s, c) => s + c, 0);
+    const byRest = group.map((u, k) => k).sort((a, b) => rest[b] - rest[a] || a - b);
+    for (let i = 0; left > 0; i++, left--) cuts[byRest[i]] += 1;
     group.forEach((u, k) => {
-      const cut = k === group.length - 1 ? saving - given : Math.round((saving * u.cents) / total);
-      given += cut;
+      const cut = cuts[k];
       const r = (result[u.line.id] = result[u.line.id] || { quantity: 0, cents: 0 });
       r.quantity += 1;
       r.cents += cut;
@@ -83,13 +97,14 @@ export function planBundles(lines, allBundles, today, owners) {
   }
 
   // Candidates per mix bundle, most expensive first; sorted once, reused by every order.
-  const pool = mix.map((b) => units.filter((u) => !u.used && inMix(b, u.line)).sort((x, y) => y.cents - x.cents));
+  const pool = mix.map((b) => units.filter((u) => !u.used && u.cents > 0 && inMix(b, u.line)).sort((x, y) => y.cents - x.cents));
   // The order only matters when a unit sits in two pools; otherwise one pass (QuickJS is slow: 6 orders cost ~3M instructions).
   const seen = new Set();
   const overlap = pool.some((p) => p.some((u) => seen.has(u) || !seen.add(u)));
   const ids = mix.map((b, i) => i);
   let best = { saving: 0, groups: [] };
-  for (const order of overlap ? permutations(ids) : [ids]) {
+  // shortcut: more than 6 overlapping Mix & Match bundles try only the config order (7! orders would cost too much).
+  for (const order of overlap && mix.length <= 6 ? permutations(ids) : [ids]) {
     const taken = new Set();
     const groups = [];
     let saving = 0;

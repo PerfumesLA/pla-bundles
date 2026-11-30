@@ -29,7 +29,7 @@ export function cartLinesDiscountsGenerateRun(input) {
   const perLine = planBundles(lines, bundles, input.shop?.localTime?.date, owners);
   const fallback = config.message || 'BUNDLE';
   const labelOf = Object.fromEntries(bundles.map((b) => [b.id, b.label || fallback]));
-  const candidates = Object.keys(perLine).map((id) => ({
+  const candidates = Object.keys(perLine).filter((id) => perLine[id].cents > 0).map((id) => ({
     message: owners && new Set(owners[id].map((b) => labelOf[b])).size === 1 ? labelOf[owners[id][0]] : fallback,
     targets: [{ cartLine: { id, quantity: perLine[id].quantity } }],
     value: { fixedAmount: { amount: (perLine[id].cents / 100).toFixed(2), appliesToEachItem: false } },

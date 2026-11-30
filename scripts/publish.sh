@@ -26,7 +26,7 @@ git -C "$DEST" pull --ff-only -q || true
 find "$DEST" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 # Fixtures built from real orders stay private (no order data in the public repo).
 rsync -a \
-  --exclude '.git/' --exclude 'node_modules/' --exclude 'dist/' --exclude 'generated/' --exclude '.shopify/' \
+  --exclude '.git/' --exclude 'node_modules/' --exclude 'target/' --exclude 'dist/' --exclude 'generated/' --exclude '.shopify/' \
   --exclude 'make_fixtures.py' \
   $(printf -- "--exclude extensions/pla-bundle-discount/tests/fixtures/%s " replay-order-6599.json replay-order-6606.json paused-3x100.json labels-dates-picked.json order-class-only.json no-config.json) \
   --include 'README.md' --include '.gitignore' --include 'shopify.app.toml' --include 'package.json' --include 'package-lock.json' \

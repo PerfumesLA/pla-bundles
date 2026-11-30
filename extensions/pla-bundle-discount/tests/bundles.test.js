@@ -96,6 +96,25 @@ describe('mix & match', () => {
   });
 });
 
+describe('rounding (largest remainder, 30-nov QA fix)', () => {
+  test('random carts with $0 and 1-cent items: each bundle charges exactly its price, cuts stay in [0, price]', () => {
+    let seed = 11;
+    const rnd = (n) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    for (let t = 0; t < 3000; t++) {
+      const q = 2 + rnd(3);
+      const price = 1 + rnd(30000);
+      const lines = Array.from({ length: 1 + rnd(6) }, (_, i) => line('l' + i, [0, 0.01, 0.99, 39.99, 81.99, 119.99][rnd(6)], [C2], 1 + rnd(3)));
+      const r = planBundles(lines, [{ id: 'x', type: 'mix', price: (price / 100).toFixed(2), quantity: q, collectionId: C2 }]);
+      const units = Object.entries(r).reduce((n, [, v]) => n + v.quantity, 0);
+      const full = Object.entries(r).reduce((s, [id, v]) => s + lines.find((l) => l.id === id).cents * v.quantity, 0);
+      expect(units % q).toBe(0);
+      expect(full - total(r)).toBe((units / q) * price); // every group pays exactly its price
+      for (const l of lines) if (r[l.id]) expect(r[l.id].cents >= 0 && r[l.id].cents <= l.cents * r[l.id].quantity).toBe(true);
+      for (const l of lines) if (l.cents === 0) expect(r[l.id]).toBeUndefined(); // $0 items never fill a slot
+    }
+  });
+});
+
 describe('fixed bundles', () => {
   const FIXED = [{ id: 'f', type: 'fixed', price: '100.00', components: [{ variantId: 'v1', quantity: 1 }, { variantId: 'v2', quantity: 2 }] }];
 

@@ -1,6 +1,6 @@
 {
   "payload": {
-    "export": "cart-lines-discounts-generate-run",
+    "export": "cart_lines_discounts_generate_run",
     "target": "cart.lines.discounts.generate.run",
     "input": {
       "cart": {
@@ -508,7 +508,7 @@
                 "price": "100.00",
                 "quantity": 2,
                 "collectionId": "gid://shopify/Collection/472585535523",
-                "name": "2 x $100.00",
+                "name": "2 x $100",
                 "collection": "2-x-100-september-2026"
               },
               {
@@ -517,7 +517,7 @@
                 "price": "100.00",
                 "quantity": 3,
                 "collectionId": "gid://shopify/Collection/472585568291",
-                "name": "3 x $100.00",
+                "name": "3 x $100",
                 "collection": "2-x-100-september-2026-copy"
               },
               {
@@ -619,7 +619,7 @@
                 ],
                 "value": {
                   "fixedAmount": {
-                    "amount": "12.17",
+                    "amount": "12.16",
                     "appliesToEachItem": false
                   }
                 }
@@ -721,7 +721,7 @@
                 ],
                 "value": {
                   "fixedAmount": {
-                    "amount": "11.12",
+                    "amount": "11.13",
                     "appliesToEachItem": false
                   }
                 }
