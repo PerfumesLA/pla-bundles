@@ -64,7 +64,14 @@
       {%- endfor -%}
     </ul>
     {%- if bundle.components.size > show -%}<button type="button" class="plab-set__toggle" data-plab-more>{{ 'pla_bundles.view_all' | t: count: units }}</button>{%- endif -%}
-    {%- assign price = bundle.price | times: 100 | round -%}
+    {%- comment -%} Set price, or the set's normal price less its % off (rounded down, like checkout) or $ off. {%- endcomment -%}
+    {%- if bundle.offer == 'percent' -%}
+      {%- assign bp = bundle.value | times: 100 | round -%}{%- assign off = normal | times: bp | divided_by: 10000 | floor -%}{%- assign price = normal | minus: off -%}
+    {%- elsif bundle.offer == 'amount' -%}
+      {%- assign off = bundle.value | times: 100 | round -%}{%- if off > normal -%}{%- assign off = normal -%}{%- endif -%}{%- assign price = normal | minus: off -%}
+    {%- else -%}
+      {%- assign price = bundle.price | times: 100 | round -%}
+    {%- endif -%}
     {%- assign save = normal | minus: price -%}
     {%- assign save_m = save | money -%}{%- assign price_m = price | money -%}
     <div class="plab__sum">

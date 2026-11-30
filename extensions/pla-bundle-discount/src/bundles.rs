@@ -17,9 +17,13 @@ pub struct Component {
 }
 
 pub struct Bundle {
-    pub mix: bool,
+    pub mix: bool, // pooled: Mix & Match or tiered (volume); `tiered` tells them apart
+    pub tiered: bool,
     pub fixed: bool,
     pub price: Option<i64>,
+    pub percent: Option<i64>, // basis points, 1..=10000
+    pub amount: Option<i64>,
+    pub tiers: Option<Vec<(Option<i64>, Option<i64>)>>, // (quantity, basis points); None = bad value
     pub quantity: Option<i64>,
     pub collection_id: Option<String>,
     pub product_ids: Option<Vec<String>>,
@@ -45,6 +49,9 @@ fn list(v: &Value) -> Vec<Value> {
 fn pos_int(v: &Value) -> Option<i64> {
     v.as_number().filter(|n| n.fract() == 0.0 && *n >= 1.0).map(|n| n as i64)
 }
+fn bp(v: &Value) -> Option<i64> {
+    price(v).filter(|p| *p <= 10000)
+}
 fn price(v: &Value) -> Option<i64> {
     let n = match v.as_string() {
         Some(s) => s.trim().parse::<f64>().ok()?,
@@ -60,10 +67,15 @@ impl Config {
             .map(|b| {
                 let kind = b.get_obj_prop("type").as_string();
                 let comps = b.get_obj_prop("components");
+                let tiers = b.get_obj_prop("tiers");
                 Bundle {
-                    mix: kind.as_deref() == Some("mix"),
+                    mix: matches!(kind.as_deref(), Some("mix") | Some("tiered")),
+                    tiered: kind.as_deref() == Some("tiered"),
                     fixed: kind.as_deref() == Some("fixed"),
                     price: price(&b.get_obj_prop("price")),
+                    percent: bp(&b.get_obj_prop("percentOff")),
+                    amount: price(&b.get_obj_prop("amountOff")),
+                    tiers: tiers.is_array().then(|| list(&tiers).iter().map(|t| (pos_int(&t.get_obj_prop("quantity")), bp(&t.get_obj_prop("percentOff")))).collect()),
                     quantity: pos_int(&b.get_obj_prop("quantity")),
                     collection_id: text(&b.get_obj_prop("collectionId")),
                     product_ids: b.get_obj_prop("productIds").is_array().then(|| list(&b.get_obj_prop("productIds")).iter().filter_map(|p| p.as_string()).collect()),
@@ -91,12 +103,25 @@ impl Config {
 }
 
 fn valid(b: &Bundle) -> bool {
-    b.price.is_some()
+    if b.tiered {
+        return b.tiers.as_ref().is_some_and(|t| !t.is_empty() && t.iter().all(|(q, p)| q.is_some() && p.is_some()));
+    }
+    (b.price.is_some() || b.percent.is_some() || b.amount.is_some())
         && if b.mix {
             b.quantity.is_some()
         } else {
             b.fixed && b.components.as_ref().is_some_and(|c| !c.is_empty() && c.iter().all(|c| c.quantity.is_some()))
         }
+}
+
+/// What a group of `total` cents saves: set price, % off (rounded down) or $ off (at most the total). Same as offerSaving in JS.
+fn offer_saving(b: &Bundle, total: i64) -> i64 {
+    match (b.price, b.percent, b.amount) {
+        (Some(p), _, _) => total - p,
+        (None, Some(bp), _) => total * bp / 10000,
+        (None, None, Some(a)) => a.min(total),
+        _ => 0,
+    }
 }
 
 fn is_live(b: &Bundle, today: Option<&str>) -> bool {
@@ -164,7 +189,7 @@ pub fn plan(lines: &[Line], all: &[Bundle], today: Option<&str>) -> Vec<Planned>
     let mut out: Vec<Planned> = Vec::new();
     let mut slot: Vec<Option<usize>> = vec![None; lines.len()];
     let mut add = |units: &[Unit], group: &[usize], saving: i64, bundle: usize| {
-        // Floor of each unit's share, then the cents left to the biggest remainders (ties: first unit). saving < total.
+        // Floor of each unit's share, then the cents left to the biggest remainders (ties: first unit). saving <= total.
         let total: i64 = group.iter().map(|&u| units[u].cents).sum();
         let mut cuts: Vec<i64> = group.iter().map(|&u| saving * units[u].cents / total).collect();
         let rest: Vec<i64> = group.iter().map(|&u| saving * units[u].cents % total).collect();
@@ -209,7 +234,7 @@ pub fn plan(lines: &[Line], all: &[Bundle], today: Option<&str>) -> Vec<Planned>
             for (f, (_, n)) in free.iter().zip(&need) {
                 group.extend_from_slice(&f[(j * n) as usize..((j + 1) * n) as usize]);
             }
-            let saving = group.iter().map(|&u| units[u].cents).sum::<i64>() - b.price.unwrap();
+            let saving = offer_saving(b, group.iter().map(|&u| units[u].cents).sum::<i64>());
             if saving <= 0 {
                 break;
             }
@@ -253,13 +278,25 @@ pub fn plan(lines: &[Line], all: &[Bundle], today: Option<&str>) -> Vec<Planned>
         let mut saving = 0;
         for &i in order {
             let b = &all[mix[i]];
-            let q = b.quantity.unwrap() as usize;
             free.clear();
             free.extend(pool[i].iter().copied().filter(|&u| !taken[u]));
+            if b.tiered {
+                let total: i64 = free.iter().map(|&u| units[u].cents).sum();
+                let s = b.tiers.as_ref().unwrap().iter().filter(|(q, _)| free.len() as i64 >= q.unwrap()).map(|(_, p)| total * p.unwrap() / 10000).max().unwrap_or(0);
+                if s > 0 {
+                    for &u in free.iter() {
+                        taken[u] = true;
+                    }
+                    keep(&free, s, mix[i]);
+                    saving += s;
+                }
+                continue;
+            }
+            let q = b.quantity.unwrap() as usize;
             let mut k = 0;
             while k + q <= free.len() {
                 let group = &free[k..k + q];
-                let s = group.iter().map(|&u| units[u].cents).sum::<i64>() - b.price.unwrap();
+                let s = offer_saving(b, group.iter().map(|&u| units[u].cents).sum::<i64>());
                 if s <= 0 {
                     break; // sorted: later groups are cheaper still
                 }

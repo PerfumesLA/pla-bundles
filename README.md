@@ -5,6 +5,10 @@ Perfumes Los Angeles' own bundle app for Shopify. It replaces the Fast Bundle ap
 
 - **Mix & Match**: any N items from a collection, or from products you pick, for one price ("any 2 for $100").
 - **Fixed set**: specific products for one price ("the 11 fragrances of the $500 Holiday Collection").
+- **% off or $ off** instead of a set price ("any 3, 20% off", "any 3, $30 off").
+- **Volume discount**: buy 2 for 10% off, 3 for 15%, 4+ for 20%, on a collection or picked products.
+- **Bundle product**: a draft product for a fixed set, priced at the set price, with a grid image of its items.
+- **Sales per bundle**: orders, units, revenue and savings for a date range.
 - Start and end dates, pause, duplicate, delete, a price preview that uses the checkout math, and an optional cart label per bundle.
 - Storefront blocks for any Online Store 2.0 theme: a Mix & Match picker and a fixed-set "add all" block.
 
@@ -60,7 +64,8 @@ shopify app deploy --allow-updates
 ```
 
 Run the tests before every deploy. A deploy releases a new app version to the store at once (admin UI, function and blocks).
-The app is a custom-distribution app (needed for the Shopify-hosted app home). Scopes: `write_discounts`, `read_products`.
+The app is a custom-distribution app (needed for the Shopify-hosted app home). Scopes: `write_discounts`, `write_products`
+(bundle product), `read_orders` (sales per bundle).
 
 ## Storefront blocks
 

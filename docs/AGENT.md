@@ -54,8 +54,10 @@ what changed. Always pull first, or you overwrite changes made in the app.
 |---|---|
 | `id` | Unique, never reused. Lowercase, dashes. |
 | `name` | Unique (case-insensitive). Shown in the app and as the storefront block title. |
-| `type` | `mix` or `fixed`. |
+| `type` | `mix`, `fixed` or `tiered` (volume discount). |
 | `price` | Bundle price, e.g. `"100.00"`. Must be lower than the items' normal price to save anything. |
+| `percentOff` / `amountOff` (mix, fixed) | Instead of `price`: `"20"` = 20% off each full group (rounded down), `"30.00"` = $30 off each group (at most its cost). One offer only. |
+| `tiers` (tiered) | `[{ "quantity": 2, "percentOff": "10" }, …]`: with at least `quantity` items, all of them get that % off; the best tier reached applies. Needs `collectionId` or `productIds`. |
 | `quantity` (mix) | Whole number, 2 or more. |
 | `collectionId` or `productIds` (mix) | One of the two. |
 | `components` (fixed) | Variants and quantities; all must be in the cart. |

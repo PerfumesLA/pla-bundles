@@ -1,7 +1,7 @@
 // Tests for the config helpers behind the admin UI and scripts/vars.mjs.
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'fs';
-import { parseConfig, buildConfig, validate, priceWarning, displayName, newId, status, todayIn, rule, dates, duplicate, storefront } from '../lib/config.js';
+import { EMPTY, parseConfig, buildConfig, validate, priceWarning, displayName, newId, status, todayIn, rule, dates, duplicate, storefront } from '../lib/config.js';
 
 const file = JSON.parse(readFileSync(new URL('../config/bundles.json', import.meta.url)));
 const mix = (o = {}) => ({ id: 'm', type: 'mix', price: '100.00', quantity: 2, collectionId: 'gid://shopify/Collection/1', ...o });
@@ -174,5 +174,36 @@ describe('app home helpers (30-nov)', () => {
     expect(validate([set({ extras: [{ ...gift, quantity: 0 }] })]).s.extras).toMatch(/free item/);
     const sf = storefront({ bundles: [set({ extras: [gift] })] }, { collections: {}, products: {}, variants: { [gift.variantId]: 'surprise-gift' } });
     expect(sf.bundles[0].extras).toEqual([{ variant: 44261650923555, quantity: 1, product: 'surprise-gift' }]);
+  });
+});
+
+describe('offers and volume tiers (feature 2 and 3)', () => {
+  const V = { id: 'v', type: 'tiered', collectionId: 'gid://shopify/Collection/1', tiers: [{ quantity: 2, percentOff: '10' }, { quantity: 3, percentOff: '15' }, { quantity: 4, percentOff: '20' }] };
+  test('% off and $ off are valid offers; only one offer at a time; plain-English errors', () => {
+    expect(validate([mix({ price: undefined, percentOff: '20' })])).toEqual({});
+    expect(validate([mix({ price: undefined, amountOff: '30' })])).toEqual({});
+    expect(validate([mix({ percentOff: '20' })]).m.price).toMatch(/one offer only/);
+    expect(validate([mix({ price: undefined, percentOff: '120' })]).m.price).toMatch(/up to 100/);
+    expect(validate([mix({ price: undefined, amountOff: '0' })]).m.price).toMatch(/\$ off must be more than \$0/);
+  });
+  test('tiered needs items and valid tiers', () => {
+    expect(validate([V])).toEqual({});
+    expect(validate([{ ...V, tiers: [] }]).v.tiers).toMatch(/at least one tier/);
+    expect(validate([{ ...V, tiers: [{ quantity: 1, percentOff: '10' }] }]).v.tiers).toMatch(/2 or more/);
+    expect(validate([{ ...V, tiers: [{ quantity: 2, percentOff: '10' }, { quantity: 2, percentOff: '20' }] }]).v.tiers).toMatch(/same number/);
+    expect(validate([{ ...V, collectionId: undefined }]).v.collection).toMatch(/Choose a collection/);
+  });
+  test('rule lines and collectionIds', () => {
+    expect(rule(V)).toBe('Buy 2: 10% off · Buy 3: 15% off · Buy 4+: 20% off');
+    expect(rule(mix({ price: undefined, percentOff: '20', quantity: 3 }))).toBe('Any 3, 20% off');
+    expect(rule(mix({ price: undefined, amountOff: '30' }))).toBe('Any 2, $30.00 off');
+    expect(buildConfig(EMPTY, [V]).collectionIds).toEqual(['gid://shopify/Collection/1']);
+    expect(buildConfig(EMPTY, [mix({ price: undefined, amountOff: '30' })]).bundles[0].amountOff).toBe('30.00');
+  });
+  test('$ off as big as the cheapest bundle warns; % off never does', () => {
+    const info = { variants: {}, collections: { 'gid://shopify/Collection/1': { min: 1000, max: 5000 } } };
+    expect(priceWarning(mix({ price: undefined, amountOff: '25' }), info).text).toMatch(/would be free/);
+    expect(priceWarning(mix({ price: undefined, amountOff: '5' }), info)).toBeNull();
+    expect(priceWarning(mix({ price: undefined, percentOff: '50' }), info)).toBeNull();
   });
 });

@@ -56,6 +56,47 @@ status, dates, and actions.
 All items of the set must be in the cart for the price to apply. If one item sells out, the set can't be bought (the storefront
 block says so).
 
+## % off or $ off instead of a bundle price
+
+Mix & Match and fixed sets can take one of three offers (section **Price** > **Offer**):
+
+| Offer | Example | What the shopper pays |
+|---|---|---|
+| Bundle price | any 2 for $100 | $100 for each full group |
+| % off | any 3, 20% off | each full group of 3 at 20% off its normal price (rounded down to the cent) |
+| $ off | any 3, $30 off | each full group of 3 at $30 less; never below $0 |
+
+Only one offer per bundle. If the $ off is as much as the cheapest group costs, a yellow note says that group would be free.
+
+## Create a volume discount ("buy 2, 10% off; 3, 15%; 4 or more, 20%")
+
+1. **Create bundle** > **Volume discount**.
+2. **Name**, then **Shoppers pick from**: a collection or products you pick (same as Mix & Match).
+3. **Tiers**: each row is a number of items and a % off. It starts with 2 → 10%, 3 → 15%, 4 → 20%; change them, **Add tier** or
+   remove one. The last tier counts for that many items or more.
+4. When the cart has at least that many items from the list, **every one of them** gets the % off of the best tier reached.
+   If an item also fits a Mix & Match, checkout keeps whichever split saves the shopper more.
+5. Dates, cart label and **Save** as above. The preview shows the cheapest cart for each tier.
+
+## Bundle product for a fixed set (with an image of all its items)
+
+In a fixed set, under **Bundle product page**:
+
+1. **Preview image**: draws one square image with the set's items in a grid. Nothing is saved.
+2. **Create bundle product (draft)**: makes a Shopify product named like the bundle, priced at what the set costs, with that image
+   and the list of items. It is tagged `bundle` and `pla-bundle` and doesn't track inventory, so the theme hides its own Add to
+   cart (the "Bundle: fixed set" block sells the real items). The app links it as the set's product page; click **Save**.
+3. The product stays a **draft**. Open it (**Open product**), check it, and set it to Active yourself when it looks right.
+4. Changed the set? **Update bundle product** redraws the image and resets the title and price. The app only changes products it
+   made; for any other product page it shows a note and does nothing.
+
+## Sales per bundle
+
+**Sales** (top of the app) shows, for a date range (store time, both days included): orders, units, revenue (what shoppers paid
+for those items) and the savings given, per bundle. Shopify gives apps the last 60 days of orders; the page reads up to 1,000.
+Fast Bundle also names its discount "BUNDLE": while it's on, its orders land in "Other BUNDLE discounts", or in a bundle that
+holds the same item. A bundle with its own cart label is always counted exactly.
+
 ## Change, pause, copy, delete
 
 - **Edit** on the row: change anything, then **Save**. **Cancel** leaves it as it was.
@@ -90,6 +131,7 @@ dates from Dec 1), turn it on; set an end date on the old one (Nov 30). Both are
 | A field in red | Fix it; nothing was saved (example below). |
 | "No saving: check the price" on a row | The bundle price is not lower than the items' normal price. Lower it or change the items. |
 | A cart doesn't get the bundle price | Check the bundle is Active, the items are in its collection / list, the set is complete, and no better discount won. |
+| "The app needs permission to …" | A store owner opens **Apps > PLA Bundles** and clicks **Update permissions** (needed once for the bundle product and Sales). |
 | Anything else | Turn the bundle off with **⋯ > Pause** and tell Santiago. |
 
 ![A field in red blocks the save](screenshots/06-validation.jpg)

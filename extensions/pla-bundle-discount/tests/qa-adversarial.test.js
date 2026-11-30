@@ -94,6 +94,22 @@ describe('instruction budget (11M) on big real-shaped carts', () => {
     }, 60000);
   }
 
+  test('200 lines, every line in a % off Mix & Match, a $ off Mix & Match and a 3-tier volume bundle (6-order search) stays under 11M', async () => {
+    const input = cart(200, 3, true);
+    input.discount.metafield.jsonValue = { ...cfg, bundles: [
+      { id: 'p', type: 'mix', percentOff: '20', quantity: 3, collectionId: cfg.collectionIds[0] },
+      { id: 'a', type: 'mix', amountOff: '30.00', quantity: 2, collectionId: cfg.collectionIds[1] },
+      { id: 'v', type: 'tiered', collectionId: C, tiers: [{ quantity: 2, percentOff: '10' }, { quantity: 3, percentOff: '15' }, { quantity: 4, percentOff: '20' }] },
+    ] };
+    const fixture = { export: 'cart_lines_discounts_generate_run', target: 'cart.lines.discounts.generate.run', input };
+    const t = info.targeting[fixture.target];
+    const res = await runFunction(fixture, info.functionRunnerPath, info.wasmPath, t.inputQueryPath, info.schemaPath);
+    console.log(`[QA] offers + volume, 200 lines x 3 every: ${res.metadata?.instructionCount} instructions`, res.error || '');
+    expect(res.error).toBeNull();
+    expect(res.metadata.instructionCount).toBeLessThan(11_000_000);
+    expect(res.result.output).toEqual(cartLinesDiscountsGenerateRun(input));
+  }, 60000);
+
   test('live config (both Holiday sets + 3 Mix & Match): 2 full sets + 160 deal lines x 2 stays under 8M', async () => {
     const live = JSON.parse(readFileSync(new URL('../../../config/bundles.json', import.meta.url)));
     const sets = live.bundles.filter((b) => b.type === 'fixed').flatMap((b) => b.components);

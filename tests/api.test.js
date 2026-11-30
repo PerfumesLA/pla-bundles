@@ -52,3 +52,19 @@ describe('saveBundles', () => {
     expect(n).toBe(1);
   });
 });
+
+import { gridLayout } from '../extensions/pla-bundles-home/src/image.js';
+describe('bundle product image grid', () => {
+  test('9 items: 3 x 3 inside the 1200 px square, no overlap', () => {
+    const g = gridLayout(9);
+    expect(g).toHaveLength(9);
+    for (const c of g) expect(c.x >= 0 && c.y >= 0 && c.x + c.cell <= 1200 && c.y + c.cell <= 1200).toBe(true);
+    expect(g[1].x - g[0].x).toBeGreaterThanOrEqual(g[0].cell);
+  });
+  test('17 items: 5 columns, the last row (2 items) is centred', () => {
+    const g = gridLayout(17);
+    const last = g.slice(15);
+    const mid = (last[0].x + last[1].x + last[1].cell) / 2;
+    expect(Math.abs(mid - 600)).toBeLessThanOrEqual(1);
+  });
+});

@@ -4,7 +4,9 @@
  * lines:   [{ id, variantId, productId?, quantity, cents, collections: [collectionGid] }]
  * bundles: [{ id, type: 'fixed', price, components: [{ variantId, quantity }] }
  *           | { id, type: 'mix', price, quantity, collectionId }        any N from a collection
- *           | { id, type: 'mix', price, quantity, productIds: [gid] }]  any N from picked products
+ *           | { id, type: 'mix', price, quantity, productIds: [gid] }   any N from picked products
+ *           | { id, type: 'tiered', tiers: [{ quantity, percentOff }], collectionId | productIds }]  volume discount
+ *          fixed and mix take one offer: price (set price), percentOff ("20" = 20% off the group) or amountOff ("30.00" off the group).
  * today:   'YYYY-MM-DD' in the store's timezone (shop.localTime.date); bundles outside startsOn..endsOn are skipped.
  * owners:  optional object, filled with { [lineId]: [bundle ids] } (which bundles took units of that line).
  * returns: { [lineId]: { quantity, cents } }  units of that line inside bundles and the discount on them.
@@ -20,15 +22,27 @@
  * - each group's saving is split over its units by price, in whole cents: every unit gets the floor of its share, then the cents
  *   left go one each to the units with the biggest remainder (ties: first unit), same as Fast Bundle: 19.97 = 6.66 + 6.66 + 6.65.
  *   So every group charges exactly its price and a unit's cut is never negative nor above its price ($0 units get 0).
+ * - tiered (volume): every eligible unit left after fixed sets forms one group; the tier with the biggest saving among those
+ *   whose quantity the cart reaches applies to all of them (best for the shopper). It joins the Mix & Match order search.
  * - $0 units never fill a Mix & Match slot; bundles with a price <= 0, a bad quantity or no components are skipped (the admin
  *   rejects them; this is defence in depth).
  *
  * src/main.rs is the same algorithm in Rust (the deployed function); tests/parity.test.js checks both give the same output.
  */
 const posInt = (n) => Number.isInteger(n) && n >= 1;
+const pct = (v) => (cents(v) > 0 && cents(v) <= 10000 ? cents(v) : 0); // basis points: "12.5" -> 1250
+const hasOffer = (b) => cents(b.price) > 0 || pct(b.percentOff) > 0 || cents(b.amountOff) > 0;
 const valid = (b) =>
-  cents(b.price) > 0 &&
-  (b.type === 'mix' ? posInt(b.quantity) : b.type === 'fixed' && Array.isArray(b.components) && b.components.length > 0 && b.components.every((c) => posInt(c.quantity ?? 1)));
+  b.type === 'tiered'
+    ? Array.isArray(b.tiers) && b.tiers.length > 0 && b.tiers.every((t) => posInt(t.quantity) && pct(t.percentOff) > 0)
+    : hasOffer(b) &&
+      (b.type === 'mix' ? posInt(b.quantity) : b.type === 'fixed' && Array.isArray(b.components) && b.components.length > 0 && b.components.every((c) => posInt(c.quantity ?? 1)));
+// What a group of `total` cents saves: set price, % off (rounded down to the cent) or $ off (at most the group's total).
+export function offerSaving(b, total) {
+  if (cents(b.price) > 0) return total - cents(b.price);
+  if (pct(b.percentOff) > 0) return Math.floor((total * pct(b.percentOff)) / 10000);
+  return Math.min(cents(b.amountOff), total);
+}
 
 export function isLive(b, today) {
   if (b.active === false) return false;
@@ -40,8 +54,9 @@ const inMix = (b, line) => (b.collectionId ? line.collections.includes(b.collect
 
 export function planBundles(lines, allBundles, today, owners) {
   const bundles = allBundles.filter((b) => valid(b) && isLive(b, today));
-  const fixed = bundles.filter((b) => b.type === 'fixed').sort((a, b) => cents(b.price) - cents(a.price));
-  const mix = bundles.filter((b) => b.type === 'mix');
+  // % off / $ off sets have no price: they sort as 0 (after the priced ones, config order), like the Rust Option order.
+  const fixed = bundles.filter((b) => b.type === 'fixed').sort((a, b) => (cents(b.price) || 0) - (cents(a.price) || 0));
+  const mix = bundles.filter((b) => b.type === 'mix' || b.type === 'tiered'); // pooled bundles: Mix & Match and volume
 
   // Units only for lines some bundle can use (the function has an instruction cap; a cart with
   // 20 x $0.99 minis must not cost anything).
@@ -60,7 +75,7 @@ export function planBundles(lines, allBundles, today, owners) {
   }
 
   const result = {};
-  // saving < group total (price > 0), so floor(saving * c / total) < c and the +1 cents always fit under each unit's price.
+  // saving <= group total, so floor(saving * c / total) < c and the +1 cents always fit under each unit's price.
   const add = (group, saving, id) => {
     const total = group.reduce((s, u) => s + u.cents, 0);
     const cuts = group.map((u) => Math.floor((saving * u.cents) / total));
@@ -89,7 +104,7 @@ export function planBundles(lines, allBundles, today, owners) {
     for (let j = 0; j < copies; j++) {
       const group = [];
       free.forEach((f, i) => group.push(...f.slice(j * need[vids[i]], (j + 1) * need[vids[i]])));
-      const saving = group.reduce((s, u) => s + u.cents, 0) - cents(b.price);
+      const saving = offerSaving(b, group.reduce((s, u) => s + u.cents, 0));
       if (saving <= 0) break;
       group.forEach((u) => (u.used = true));
       add(group, saving, b.id);
@@ -111,9 +126,20 @@ export function planBundles(lines, allBundles, today, owners) {
     for (const i of order) {
       const b = mix[i];
       const free = pool[i].filter((u) => !taken.has(u));
+      if (b.type === 'tiered') {
+        const total = free.reduce((t, u) => t + u.cents, 0);
+        let s = 0;
+        for (const t of b.tiers) if (free.length >= t.quantity) s = Math.max(s, Math.floor((total * pct(t.percentOff)) / 10000));
+        if (s > 0) {
+          free.forEach((u) => taken.add(u));
+          groups.push({ group: free, s, id: b.id });
+          saving += s;
+        }
+        continue;
+      }
       for (let k = 0; k + b.quantity <= free.length; k += b.quantity) {
         const group = free.slice(k, k + b.quantity);
-        const s = group.reduce((t, u) => t + u.cents, 0) - cents(b.price);
+        const s = offerSaving(b, group.reduce((t, u) => t + u.cents, 0));
         if (s <= 0) break; // sorted: later groups are cheaper still
         group.forEach((u) => taken.add(u));
         groups.push({ group, s, id: b.id });

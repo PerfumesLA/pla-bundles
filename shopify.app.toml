@@ -10,8 +10,9 @@ api_version = "2027-01"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-# read_products: the admin UI shows collection / product names and normal prices.
-scopes = "write_discounts,read_products"
+# write_products: names and normal prices, and the draft bundle product of a fixed set (with its image).
+# read_orders: sales per bundle in the app (Shopify gives apps the last 60 days).
+scopes = "write_discounts,write_products,read_orders"
 
 # The app home (extensions/pla-bundles-home) reads and writes the Admin API as the staff member who opened it.
 [access.admin]

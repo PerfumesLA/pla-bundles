@@ -40,20 +40,22 @@
   });
 
   // Mix & Match: saving with the checkout rule (most expensive units grouped first; a group saves only if it costs more than the price).
-  function saving(units, n, price) {
+  // offer: 'price' (price = set price), 'percent' (price = basis points, 2000 = 20%) or 'amount' (price = cents off, at most the group).
+  function saving(units, n, price, offer) {
     units = units.slice().sort(function (a, b) { return b - a; });
     var s = 0;
     for (var i = 0; i + n <= units.length; i += n) {
       var g = 0;
       for (var k = i; k < i + n; k++) g += units[k];
-      if (g <= price) break;
-      s += g - price;
+      var off = offer === 'percent' ? Math.floor(g * price / 10000) : offer === 'amount' ? Math.min(price, g) : g - price;
+      if (off <= 0) break;
+      s += off;
     }
     return s;
   }
 
   function initMix(root) {
-    var n = +root.getAttribute('data-n'), price = +root.getAttribute('data-price');
+    var n = +root.getAttribute('data-n'), price = +root.getAttribute('data-price'), offer = root.getAttribute('data-offer') || 'price';
     var count = root.querySelector('[data-plab-count]'), save = root.querySelector('[data-plab-saving]');
     var add = root.querySelector('[data-plab-add-mix]'), slots = root.querySelectorAll('.plab-mix__slot');
     var cards = Array.prototype.slice.call(root.querySelectorAll('[data-plab-card]'));
@@ -79,7 +81,7 @@
       var filled = rest || (total ? n : 0);
       for (var i = 0; i < slots.length; i++) slots[i].classList.toggle('is-filled', i < filled);
       count.textContent = rest ? root.getAttribute('data-t-pick').replace('{n}', n - rest) : total ? (done === 1 ? root.getAttribute('data-t-ready-one') : root.getAttribute('data-t-ready')).replace('{done}', done) : root.getAttribute('data-t-pick').replace('{n}', n);
-      var s = saving(units, n, price);
+      var s = saving(units, n, price, offer);
       save.textContent = s > 0 ? root.getAttribute('data-t-save').replace('{amount}', fmt(s)) : '';
       add.disabled = !total || rest !== 0;
     }

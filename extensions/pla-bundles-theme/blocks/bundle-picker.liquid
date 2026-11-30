@@ -27,15 +27,17 @@
 {%- endcapture -%}{%- endif -%}
 
 {%- if bundle and cards contains 'data-plab-card' -%}
-  {%- assign price = bundle.price | times: 100 | round -%}
+  {%- comment -%} data-price: set price in cents, or basis points (% off), or cents off ($ off), per data-offer. {%- endcomment -%}
+  {%- assign offer = bundle.offer | default: 'price' -%}
+  {%- if offer == 'price' -%}{%- assign price = bundle.price | times: 100 | round -%}{%- else -%}{%- assign price = bundle.value | times: 100 | round -%}{%- endif -%}
   {%- assign price_m = price | money -%}
   <div class="plab plab-mix" id="plab-{{ bundle.id }}" {{ block.shopify_attributes }} style="--plab-accent: {{ block.settings.accent }}"
-    data-plab-mix data-n="{{ bundle.quantity }}" data-price="{{ price }}" data-after="{{ block.settings.after_add }}"
+    data-plab-mix data-n="{{ bundle.quantity }}" data-price="{{ price }}" data-offer="{{ offer }}" data-after="{{ block.settings.after_add }}"
     data-t-pick="{{ 'pla_bundles.pick_more' | t | escape }}" data-t-ready="{{ 'pla_bundles.ready' | t | escape }}" data-t-ready-one="{{ 'pla_bundles.ready_one' | t | escape }}"
     data-t-add="{{ 'pla_bundles.add_bundle' | t | escape }}" data-t-save="{{ 'pla_bundles.you_save_js' | t | escape }}">
     <div class="plab-mix__head">
       <h3 class="plab__heading">{{ block.settings.heading | default: bundle.name | escape }}</h3>
-      <p class="plab-mix__rule">{{ 'pla_bundles.rule' | t: count: bundle.quantity, price: price_m }}</p>
+      <p class="plab-mix__rule">{%- if offer == 'price' -%}{{ 'pla_bundles.rule' | t: count: bundle.quantity, price: price_m }}{%- else -%}{{ bundle.rule | escape }}{%- endif -%}</p>
     </div>
     <ul class="plab-mix__grid" role="list">{{ cards }}</ul>
     <div class="plab-mix__tray" data-plab-tray>

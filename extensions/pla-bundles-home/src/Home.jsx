@@ -4,16 +4,22 @@
 import '@shopify/ui-extensions/preact';
 import { render } from 'preact';
 import { useState, useEffect } from 'preact/hooks';
-import { validate, priceWarning, displayName, newId, isActive, cents, money, status, todayIn, rule, dates, duplicate } from '../../../lib/config.js';
+import { validate, priceWarning, displayName, newId, isActive, cents, money, status, todayIn, rule, dates, duplicate, offerKind } from '../../../lib/config.js';
+import { salesByBundle, nextDay } from '../../../lib/sales.js';
 import { planBundles } from '../../pla-bundle-discount/src/bundles.js';
-import { loadHome, saveBundles, setEngine, loadInfo, wanted, publishStorefront } from './api.js';
+import { loadHome, saveBundles, setEngine, loadInfo, wanted, publishStorefront, uploadImage, saveBundleProduct, loadOrders } from './api.js';
+import { compositeImage } from './image.js';
 
 export default async () => {
   render(<App />, document.body);
 };
 
 const gql = (query, options) => shopify.query(query, options);
-const TYPE = { mix: 'Mix & Match', fixed: 'Fixed set' };
+const TYPE = { mix: 'Mix & Match', fixed: 'Fixed set', tiered: 'Volume discount' };
+// Shopify answers "Access denied" until a store admin approves a new app permission (Apps > PLA Bundles > Update permissions).
+const permissionText = (e, what) => (/access denied|required access/i.test(errorText(e))
+  ? `The app needs permission to ${what}. A store owner opens Apps > PLA Bundles and clicks “Update permissions”, then tries again.`
+  : errorText(e));
 const STATUS = {
   active: { tone: 'success', text: 'Active' },
   paused: { tone: 'neutral', text: 'Paused' },
@@ -27,7 +33,7 @@ function App() {
   const [failed, setFailed] = useState(null);
   const [view, setView] = useState({ name: 'list' }); // list | pick-type | edit {bundle, isNew}
   const [busy, setBusy] = useState(false);
-  const [info, setInfo] = useState({ variants: {}, collections: {}, picked: {}, products: {} });
+  const [info, setInfo] = useState({ variants: {}, collections: {}, picked: {}, products: {}, productTags: {} });
   const [draft, setDraft] = useState(null); // the bundle being edited, so newly picked items get names and prices too
 
   async function refresh() {
@@ -61,6 +67,7 @@ function App() {
         collections: { ...s.collections, ...got.collections },
         picked: { ...s.picked, ...got.picked },
         products: { ...s.products, ...got.products, ...Object.fromEntries(missingHandles.filter((h) => !got.products[h]).map((h) => [h, h])) },
+        productTags: { ...s.productTags, ...got.productTags },
       })))
       .catch(() => {});
   }, [key]);
@@ -108,11 +115,17 @@ function App() {
 
   const replace = (b) => bundles.map((x) => (x.id === b.id ? b : x));
 
+  if (view.name === 'sales') {
+    return <Sales home={home} today={today} onBack={() => setView({ name: 'list' })} />;
+  }
+
   if (view.name === 'pick-type') {
     const start = (type) => {
       const blank = type === 'mix'
         ? { id: '', name: '', type, price: '', quantity: 2, collectionId: '' }
-        : { id: '', name: '', type, price: '', components: [] };
+        : type === 'tiered'
+          ? { id: '', name: '', type, collectionId: '', tiers: [{ quantity: 2, percentOff: '10' }, { quantity: 3, percentOff: '15' }, { quantity: 4, percentOff: '20' }] }
+          : { id: '', name: '', type, price: '', components: [] };
       setView({ name: 'edit', bundle: blank, isNew: true });
     };
     return (
@@ -129,6 +142,11 @@ function App() {
               title="Fixed set"
               text="A set of specific products for one price. Example: the 11 fragrances of the $500 Holiday Collection."
               onClick={() => start('fixed')}
+            />
+            <TypeChoice
+              title="Volume discount"
+              text="The more they buy from a collection or your products, the bigger the % off. Example: buy 2 for 10% off, 3 for 15%, 4 or more for 20%."
+              onClick={() => start('tiered')}
             />
           </s-stack>
         </s-section>
@@ -161,6 +179,7 @@ function App() {
   return (
     <s-page heading="Bundles">
       <s-button slot="primary-action" variant="primary" onClick={() => setView({ name: 'pick-type' })} disabled={!canSave}>Create bundle</s-button>
+      <s-button slot="secondary-actions" onClick={() => setView({ name: 'sales' })}>Sales</s-button>
       <s-button slot="secondary-actions" onClick={refresh}>Refresh</s-button>
 
       <s-stack gap="base">
@@ -172,7 +191,7 @@ function App() {
             <s-box padding="large">
               <s-stack gap="small" alignItems="center">
                 <s-heading>No bundles yet</s-heading>
-                <s-paragraph color="subdued">Create a Mix &amp; Match (any N for one price) or a fixed set.</s-paragraph>
+                <s-paragraph color="subdued">Create a Mix &amp; Match (any N for one price or % off), a fixed set or a volume discount.</s-paragraph>
                 <s-button variant="primary" onClick={() => setView({ name: 'pick-type' })} disabled={!canSave}>Create bundle</s-button>
               </s-stack>
             </s-box>
@@ -229,7 +248,7 @@ function TypeChoice({ title, text, onClick }) {
 }
 
 function source(b, info) {
-  if (b.type !== 'mix') {
+  if (b.type === 'fixed') {
     const n = (b.components || []).length;
     return `${n} product${n === 1 ? '' : 's'}`;
   }
@@ -374,10 +393,11 @@ function Editor({ initial, isNew, others, info, today, timezone, busy, canSave, 
     if (Object.keys(errors).length) return shopify.toast.show('Fix the fields marked in red.', { isError: true });
     const { _picking, ...rest } = b;
     const clean = { ...rest, name: b.name.trim() };
-    for (const k of ['label', 'startsOn', 'endsOn', 'product']) if (!clean[k]) delete clean[k];
+    for (const k of ['label', 'startsOn', 'endsOn', 'product', 'price', 'percentOff', 'amountOff']) if (clean[k] === '' || clean[k] == null) delete clean[k];
     if (!clean.extras?.length) delete clean.extras;
     if (clean.active) delete clean.active; // missing = on, like older configs
-    if (clean.type === 'mix') {
+    if (clean.type === 'tiered') for (const k of ['price', 'percentOff', 'amountOff', 'quantity']) delete clean[k];
+    if (clean.type !== 'fixed') {
       if (clean.collectionId) delete clean.productIds;
       else delete clean.collectionId;
     }
@@ -420,7 +440,7 @@ function Editor({ initial, isNew, others, info, today, timezone, busy, canSave, 
     }
   }
   const setComponent = (variantId, quantity) => set({ components: b.components.map((c) => (c.variantId === variantId ? { ...c, quantity } : c)) });
-  const usePicked = b.type === 'mix' && !b.collectionId && (b.productIds?.length || b._picking);
+  const usePicked = b.type !== 'fixed' && !b.collectionId && (b.productIds?.length || b._picking);
 
   return (
     <s-page heading={isNew ? `New ${TYPE[b.type]}` : displayName(initial)}>
@@ -435,7 +455,7 @@ function Editor({ initial, isNew, others, info, today, timezone, busy, canSave, 
         </s-stack>
       </s-section>
 
-      {b.type === 'mix' ? (
+      {b.type !== 'fixed' ? (
         <s-section heading="Items">
           <s-stack gap="base">
             <s-choice-list
@@ -467,14 +487,14 @@ function Editor({ initial, isNew, others, info, today, timezone, busy, canSave, 
               </s-stack>
             )}
             {shown.collection && <s-text tone="critical">{shown.collection}</s-text>}
-            <s-number-field
+            {b.type === 'mix' && <s-number-field
               label="How many items make one bundle"
               value={Number.isFinite(b.quantity) ? String(b.quantity) : ''}
               min={2}
               step={1}
               error={shown.quantity}
               onInput={(e) => set({ quantity: e.currentTarget.value === '' ? NaN : Number(e.currentTarget.value) })}
-            />
+            />}
           </s-stack>
         </s-section>
       ) : (
@@ -518,13 +538,14 @@ function Editor({ initial, isNew, others, info, today, timezone, busy, canSave, 
               {b.product && <s-button variant="tertiary" onClick={() => set({ product: undefined })}>Remove</s-button>}
             </s-stack>
             <s-text color="subdued">Optional. The product page that shows this set (e.g. The $500 Holiday Collection); the storefront block appears there.</s-text>
+            <BundleProduct b={b} info={info} set={set} />
           </s-stack>
         </s-section>
       )}
 
-      <s-section heading="Price">
+      <s-section heading={b.type === 'tiered' ? 'Tiers' : 'Price'}>
         <s-stack gap="base">
-          <s-money-field label="Bundle price" details="What the shopper pays for the whole bundle" value={b.price} min={0.01} error={shown.price} onInput={(e) => set({ price: e.currentTarget.value })} />
+          {b.type === 'tiered' ? <Tiers b={b} set={set} error={shown.tiers} /> : <Offer b={b} set={set} error={shown.price} />}
           {warning && <s-banner tone={warning.tone === 'critical' ? 'critical' : 'warning'}>{warning.text}</s-banner>}
           <Preview b={b} info={info} />
         </s-stack>
@@ -553,8 +574,7 @@ function Editor({ initial, isNew, others, info, today, timezone, busy, canSave, 
 
 // Example carts priced with the same function code that runs at checkout.
 function Preview({ b, info }) {
-  const p = cents(b.price);
-  if (!(p > 0)) return null;
+  if (Object.keys(validate([{ ...b, id: 'preview', name: 'preview' }]).preview || {}).some((k) => ['price', 'tiers', 'quantity'].includes(k))) return null;
   const examples = [];
   if (b.type === 'fixed') {
     if (!b.components?.length || b.components.some((c) => info.variants[c.variantId]?.price == null)) return null;
@@ -562,15 +582,23 @@ function Preview({ b, info }) {
     examples.push({ title: 'The whole set', lines, names: b.components.map((c) => `${c.quantity > 1 ? c.quantity + ' × ' : ''}${info.variants[c.variantId].name}`) });
   } else {
     const items = b.collectionId ? info.collections[b.collectionId]?.items : (b.productIds || []).map((id) => info.picked[id] && { id, ...info.picked[id] }).filter(Boolean);
-    const n = b.quantity;
-    if (!items?.length || !(n >= 2)) return null;
+    if (!items?.length) return null;
     const pool = [...items].sort((x, y) => x.min - y.min);
-    const pick = (list) => Array.from({ length: n }, (_, i) => list[i % list.length]);
+    const pick = (list, n) => Array.from({ length: n }, (_, i) => list[i % list.length]);
     const make = (list, price) => list.map((it, i) => ({ id: 'l' + i, variantId: 'v' + i, productId: it.id, quantity: 1, cents: it[price], collections: b.collectionId ? [b.collectionId] : [] }));
-    const cheap = pick(pool);
-    const dear = pick([...pool].reverse());
-    examples.push({ title: `The ${n} cheapest`, lines: make(cheap, 'min'), names: cheap.map((i) => i.title) });
-    examples.push({ title: `The ${n} most expensive`, lines: make(dear, 'max'), names: dear.map((i) => i.title) });
+    if (b.type === 'tiered') {
+      for (const t of [...b.tiers].sort((x, y) => x.quantity - y.quantity)) {
+        const cheap = pick(pool, t.quantity);
+        examples.push({ title: `Buy ${t.quantity} (cheapest)`, lines: make(cheap, 'min'), names: cheap.map((i) => i.title) });
+      }
+    } else {
+      const n = b.quantity;
+      if (!(n >= 2)) return null;
+      const cheap = pick(pool, n);
+      const dear = pick([...pool].reverse(), n);
+      examples.push({ title: `The ${n} cheapest`, lines: make(cheap, 'min'), names: cheap.map((i) => i.title) });
+      examples.push({ title: `The ${n} most expensive`, lines: make(dear, 'max'), names: dear.map((i) => i.title) });
+    }
   }
   const live = { ...b, id: 'preview', active: true, startsOn: undefined, endsOn: undefined };
   return (
@@ -592,5 +620,178 @@ function Preview({ b, info }) {
         })}
       </s-stack>
     </s-box>
+  );
+}
+
+// Offer of a Mix & Match or fixed set: one of set price, % off or $ off (the other two are cleared).
+function Offer({ b, set, error }) {
+  const kind = offerKind(b);
+  const field = { price: 'price', percent: 'percentOff', amount: 'amountOff' };
+  const choose = (k) => set({ price: undefined, percentOff: undefined, amountOff: undefined, [field[k]]: '' });
+  return (
+    <s-stack gap="base">
+      <s-choice-list label="Offer" values={[kind]} onChange={(e) => choose(e.currentTarget.values[0])}>
+        <s-choice value="price">Bundle price (e.g. any 2 for $100)</s-choice>
+        <s-choice value="percent">% off (e.g. any 3, 20% off)</s-choice>
+        <s-choice value="amount">$ off (e.g. any 3, $30 off)</s-choice>
+      </s-choice-list>
+      {kind === 'price' && <s-money-field label="Bundle price" details="What the shopper pays for the whole bundle" value={b.price ?? ''} min={0.01} error={error} onInput={(e) => set({ price: e.currentTarget.value })} />}
+      {kind === 'percent' && <s-number-field label="% off" details="Off the normal price of each full bundle, e.g. 20" suffix="%" value={b.percentOff ?? ''} min={1} max={100} step={0.5} error={error} onInput={(e) => set({ percentOff: e.currentTarget.value })} />}
+      {kind === 'amount' && <s-money-field label="$ off" details="Taken off each full bundle, e.g. 30. Never more than the items cost." value={b.amountOff ?? ''} min={0.01} error={error} onInput={(e) => set({ amountOff: e.currentTarget.value })} />}
+    </s-stack>
+  );
+}
+
+// Volume tiers: buy N or more, X% off every item. Best tier for the shopper applies.
+function Tiers({ b, set, error }) {
+  const tiers = b.tiers || [];
+  const put = (i, patch) => set({ tiers: tiers.map((t, k) => (k === i ? { ...t, ...patch } : t)) });
+  return (
+    <s-stack gap="small">
+      <s-text color="subdued">When the cart has at least this many items from the list, every one of them gets the % off. The highest tier reached applies.</s-text>
+      {tiers.map((t, i) => (
+        <s-grid key={i} gridTemplateColumns="1fr 1fr auto" gap="small" alignItems="end">
+          <s-number-field label={`Tier ${i + 1}: items`} value={Number.isFinite(t.quantity) ? String(t.quantity) : ''} min={2} step={1}
+            onInput={(e) => put(i, { quantity: e.currentTarget.value === '' ? NaN : Number(e.currentTarget.value) })} />
+          <s-number-field label="% off" suffix="%" value={t.percentOff ?? ''} min={1} max={100} step={0.5} onInput={(e) => put(i, { percentOff: e.currentTarget.value })} />
+          <s-button variant="tertiary" icon="delete" accessibilityLabel={`Remove tier ${i + 1}`} onClick={() => set({ tiers: tiers.filter((_, k) => k !== i) })} />
+        </s-grid>
+      ))}
+      {error && <s-text tone="critical">{error}</s-text>}
+      <s-stack direction="inline">
+        <s-button onClick={() => set({ tiers: [...tiers, { quantity: (tiers.at(-1)?.quantity || 1) + 1, percentOff: '' }] })}>Add tier</s-button>
+      </s-stack>
+    </s-stack>
+  );
+}
+
+// Feature 1: a draft Shopify product for the set, with a grid image of its items, price = what the set costs.
+function BundleProduct({ b, info, set }) {
+  const [state, setState] = useState({ busy: false, image: '', done: null });
+  const vs = (b.components || []).map((c) => info.variants[c.variantId]);
+  const ready = vs.length > 0 && vs.every((v) => v && v.price != null);
+  const normal = ready ? b.components.reduce((s, c, i) => s + vs[i].price * c.quantity, 0) : 0;
+  const off = ready ? Object.values(planBundles(b.components.map((c, i) => ({ id: 'l' + i, variantId: c.variantId, quantity: c.quantity, cents: vs[i].price, collections: [] })),
+    [{ ...b, id: 'p', active: true, startsOn: undefined, endsOn: undefined }])).reduce((s, x) => s + x.cents, 0) : 0;
+  const priceCents = normal - off;
+  const madeHere = !b.product || state.done?.handle === b.product || (info.productTags?.[b.product] || []).includes('pla-bundle');
+
+  async function draw() {
+    const blob = await compositeImage(vs.map((v) => v.image));
+    const url = await new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fail(new Error('The image could not be shown.')); r.readAsDataURL(blob); });
+    return { blob, url };
+  }
+  async function preview() {
+    setState((x) => ({ ...x, busy: true }));
+    try {
+      const { url } = await draw();
+      setState((x) => ({ ...x, busy: false, image: url }));
+    } catch (e) {
+      setState((x) => ({ ...x, busy: false }));
+      shopify.toast.show(errorText(e), { isError: true });
+    }
+  }
+  async function make() {
+    if (!b.name?.trim()) return shopify.toast.show('Give the bundle a name first: it becomes the product title.', { isError: true });
+    if (!(off > 0)) return shopify.toast.show('Set a price or discount that saves something first: it becomes the product price.', { isError: true });
+    setState((x) => ({ ...x, busy: true }));
+    try {
+      const { blob, url } = await draw();
+      const resource = await uploadImage(gql, blob, `${b.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`);
+      const items = b.components.map((c, i) => `<li>${c.quantity > 1 ? c.quantity + ' × ' : ''}${vs[i].name.replace(/</g, '&lt;')}</li>`).join('');
+      const r = await saveBundleProduct(gql, { title: b.name.trim(), priceCents, handle: b.product, descriptionHtml: `<ul>${items}</ul>` }, resource);
+      set({ product: r.handle });
+      info.products[r.handle] = b.name.trim();
+      setState({ busy: false, image: url, done: r });
+      shopify.toast.show(r.created ? 'Draft product created. Save the bundle to link it.' : 'Bundle product updated');
+    } catch (e) {
+      setState((x) => ({ ...x, busy: false }));
+      shopify.toast.show(permissionText(e, 'create products'), { isError: true });
+    }
+  }
+  return (
+    <s-box padding="base" background="subdued" borderRadius="base">
+      <s-stack gap="small">
+        <s-text type="strong">Bundle product</s-text>
+        <s-text color="subdued">Makes a product for this set: its name, price {ready ? money(priceCents) : ''} and one image with all {vs.length} items. It's created as a draft; publish it yourself when it looks right. Its own Add to cart stays hidden; the set block sells the items.</s-text>
+        {!madeHere && <s-text tone="caution">This set's product page wasn't made by the app, so it won't be changed. Remove it above to create a new one.</s-text>}
+        <s-stack direction="inline" gap="small">
+          <s-button onClick={preview} disabled={!ready || state.busy}>Preview image</s-button>
+          <s-button variant="primary" onClick={make} loading={state.busy} disabled={!ready || !madeHere}>{b.product && madeHere ? 'Update bundle product' : 'Create bundle product (draft)'}</s-button>
+          {state.done && <s-link href={`shopify:admin/products/${state.done.id.split('/').pop()}`}>Open product</s-link>}
+        </s-stack>
+        {state.image && <s-image src={state.image} alt={`Grid of the ${vs.length} items`} inlineSize="auto" aspectRatio="1/1" objectFit="contain" />}
+      </s-stack>
+    </s-box>
+  );
+}
+
+// Feature 4: orders, units, revenue and savings per bundle over a date range (read_orders).
+function Sales({ home, today, onBack }) {
+  const [from, setFrom] = useState(today.slice(0, 8) + '01');
+  const [to, setTo] = useState(today);
+  const [res, setRes] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  async function load() {
+    if (!from || !to || to < from) return setErr('Choose a start date on or before the end date.');
+    setBusy(true);
+    setErr('');
+    try {
+      const { orders, truncated } = await loadOrders(gql, home.cfg, from, nextDay(to));
+      setRes({ ...salesByBundle(orders, home.cfg, home.timezone), truncated, count: orders.length });
+    } catch (e) {
+      setErr(permissionText(e, 'read orders'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => { load(); }, []);
+  const rows = res ? [...res.rows, ...(res.other.orders ? [res.other] : [])] : [];
+  return (
+    <s-page heading="Sales per bundle">
+      <s-button slot="breadcrumb-actions" onClick={onBack}>Bundles</s-button>
+      <s-section>
+        <s-stack gap="base">
+          <s-grid gridTemplateColumns="1fr 1fr auto" gap="base" alignItems="end">
+            <s-date-field label="From" value={from} onChange={(e) => setFrom(e.currentTarget.value)} />
+            <s-date-field label="To" value={to} onChange={(e) => setTo(e.currentTarget.value)} />
+            <s-button variant="primary" onClick={load} loading={busy}>Show</s-button>
+          </s-grid>
+          <s-text color="subdued">Store time ({home.timezone}), both days included. Shopify keeps the last 60 days of orders for apps.</s-text>
+          {err && <s-banner tone="critical">{err}</s-banner>}
+        </s-stack>
+      </s-section>
+      {res && (
+        <s-section padding="none" accessibilityLabel="Sales per bundle">
+          <s-table>
+            <s-table-header-row>
+              <s-table-header listSlot="primary">Bundle</s-table-header>
+              <s-table-header format="numeric">Orders</s-table-header>
+              <s-table-header format="numeric">Units</s-table-header>
+              <s-table-header format="numeric">Revenue</s-table-header>
+              <s-table-header format="numeric">Savings given</s-table-header>
+            </s-table-header-row>
+            <s-table-body>
+              {rows.map((r) => (
+                <s-table-row key={r.id}>
+                  <s-table-cell>{r.name}</s-table-cell>
+                  <s-table-cell>{r.orders}</s-table-cell>
+                  <s-table-cell>{r.units}</s-table-cell>
+                  <s-table-cell>{money(r.revenue)}</s-table-cell>
+                  <s-table-cell>{money(r.savings)}</s-table-cell>
+                </s-table-row>
+              ))}
+            </s-table-body>
+          </s-table>
+          <s-box padding="base">
+            <s-text color="subdued">
+              {res.count} orders read{res.truncated ? ' (first 1,000 only: choose a shorter range)' : ''}. Revenue is what shoppers paid for the bundle items.
+              Fast Bundle also names its discount BUNDLE; while it's on, give each bundle its own cart label to keep them apart.
+            </s-text>
+          </s-box>
+        </s-section>
+      )}
+    </s-page>
   );
 }

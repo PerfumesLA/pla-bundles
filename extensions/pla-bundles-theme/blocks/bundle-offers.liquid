@@ -16,7 +16,7 @@
       {%- for c in b.components -%}{%- if c.product == product.handle -%}{%- assign hit = true -%}{%- endif -%}{%- endfor -%}
       {%- if b.product -%}{%- assign url = routes.root_url | append: '/products/' | append: b.product | replace: '//', '/' -%}{%- endif -%}
       {%- assign n = 0 -%}{%- for c in b.components -%}{%- assign n = n | plus: c.quantity -%}{%- endfor -%}
-      {%- capture rule -%}{{ 'pla_bundles.set_rule' | t: count: n, price: price }}{%- endcapture -%}
+      {%- capture rule -%}{%- if b.price -%}{{ 'pla_bundles.set_rule' | t: count: n, price: price }}{%- else -%}{{ b.rule | escape }}{%- endif -%}{%- endcapture -%}
     {%- else -%}
       {%- if b.collection and handles contains b.collection -%}
         {%- assign hit = true -%}{%- assign url = routes.root_url | append: '/collections/' | append: b.collection | replace: '//', '/' -%}
@@ -24,7 +24,7 @@
         {%- assign hit = true -%}
       {%- endif -%}
       {%- if hit and block.settings.mix_page != blank -%}{%- assign url = block.settings.mix_page | append: '#plab-' | append: b.id -%}{%- endif -%}
-      {%- capture rule -%}{{ 'pla_bundles.rule' | t: count: b.quantity, price: price }}{%- endcapture -%}
+      {%- capture rule -%}{%- if b.price -%}{{ 'pla_bundles.rule' | t: count: b.quantity, price: price }}{%- else -%}{{ b.rule | escape }}{%- endif -%}{%- endcapture -%}
     {%- endif -%}
     {%- if hit -%}
       <li class="plab-offer">
