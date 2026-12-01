@@ -1,13 +1,13 @@
 #!/bin/bash
-# Publishes the public-safe part of this folder to github.com/Santiago-PLA/pla-bundles (code + docs + Pages landing page).
+# Publishes the public-safe part of this folder to github.com/PerfumesLA/pla-bundles (code + docs + Pages landing page).
 # Allowlist only. Stops before pushing if it finds a secret or personal data. Run from apps/pla-bundles:
 #   scripts/publish.sh "commit message"
 # Not published: private notes, pilot results, Fast Bundle evidence, theme patches, and the test fixtures built from real orders.
 set -euo pipefail
 MSG="${1:?commit message}"
-REPO="Santiago-PLA/pla-bundles"
+REPO="PerfumesLA/pla-bundles"
 DEST="${PLA_BUNDLES_PUBLIC_DIR:-$HOME/.cache/pla-bundles-public}"
-GH="${GH_PLA:-$HOME/.local/bin/gh-pla}"
+GH="${GH_PLA:-$HOME/.local/bin/gh-plaof}"
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 
 if [ ! -d "$DEST/.git" ]; then
@@ -38,7 +38,7 @@ rsync -a \
   "$SRC/" "$DEST/"
 
 # Secrets and personal data: any hit stops the publish.
-if grep -rInE 'shpat_|shpss_|shpca_|gh[pousr]_[A-Za-z0-9]{20}|-----BEGIN|api[_-]?secret *[=:] *["'\''][A-Za-z0-9]|gid://shopify/(Customer|Order)/[0-9]|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' \
+if grep -rInE 'AIza[0-9A-Za-z_-]{30}|shpat_|shpss_|shpca_|gh[pousr]_[A-Za-z0-9]{20}|-----BEGIN|api[_-]?secret *[=:] *["'\''][A-Za-z0-9]|gid://shopify/(Customer|Order)/[0-9]|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' \
  \
   --exclude-dir .git --exclude package-lock.json --exclude publish.sh "$DEST" | grep -v 'noreply@\|example\.com'; then
   echo "STOP: possible secret or personal data above. Nothing was pushed." >&2

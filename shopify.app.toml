@@ -2,7 +2,7 @@
 
 client_id = "ab9ac406112216da39c4663f60f3db66"
 name = "PLA Bundles"
-application_url = "https://santiago-pla.github.io/pla-bundles/"
+application_url = "https://perfumesla.github.io/pla-bundles/"
 embedded = true
 
 [webhooks]
@@ -20,7 +20,7 @@ direct_api_mode = "online"
 embedded_app_direct_api_access = true
 
 [auth]
-redirect_urls = [ "https://santiago-pla.github.io/pla-bundles/" ]
+redirect_urls = [ "https://perfumesla.github.io/pla-bundles/" ]
 
 [build]
 automatically_update_urls_on_dev = true

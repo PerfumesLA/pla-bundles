@@ -8,7 +8,7 @@ import { validate, priceWarning, displayName, newId, isActive, cents, money, sta
 import { salesByBundle, nextDay } from '../../../lib/sales.js';
 import { planBundles } from '../../pla-bundle-discount/src/bundles.js';
 import { loadHome, saveBundles, setEngine, loadInfo, wanted, publishStorefront, uploadImage, saveBundleProduct, loadOrders } from './api.js';
-import { compositeImage } from './image.js';
+import { compositeImage, dataUrl } from './image.js';
 
 export default async () => {
   render(<App />, document.body);
@@ -57,7 +57,7 @@ function App() {
   const onScreen = [...(home?.cfg?.bundles || []), ...(view.name === 'edit' && draft ? [draft] : [])];
   const need = wanted(onScreen);
   const missing = need.ids.filter((id) => !info.variants[id] && !info.collections[id] && !info.picked[id]);
-  const missingHandles = need.handles.filter((h) => !info.products[h]);
+  const missingHandles = need.handles.filter((h) => !info.productTags[h]); // tags decide if the app may update the product
   const key = missing.join() + '|' + missingHandles.join();
   useEffect(() => {
     if (key === '|') return;
@@ -67,7 +67,7 @@ function App() {
         collections: { ...s.collections, ...got.collections },
         picked: { ...s.picked, ...got.picked },
         products: { ...s.products, ...got.products, ...Object.fromEntries(missingHandles.filter((h) => !got.products[h]).map((h) => [h, h])) },
-        productTags: { ...s.productTags, ...got.productTags },
+        productTags: { ...s.productTags, ...Object.fromEntries(missingHandles.map((h) => [h, []])), ...got.productTags },
       })))
       .catch(() => {});
   }, [key]);
@@ -677,9 +677,8 @@ function BundleProduct({ b, info, set }) {
   const madeHere = !b.product || state.done?.handle === b.product || (info.productTags?.[b.product] || []).includes('pla-bundle');
 
   async function draw() {
-    const blob = await compositeImage(vs.map((v) => v.image));
-    const url = await new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fail(new Error('The image could not be shown.')); r.readAsDataURL(blob); });
-    return { blob, url };
+    const png = await compositeImage(vs.map((v) => v.image));
+    return { blob: new Blob([png], { type: 'image/png' }), url: dataUrl(png) };
   }
   async function preview() {
     setState((x) => ({ ...x, busy: true }));
@@ -697,11 +696,12 @@ function BundleProduct({ b, info, set }) {
     setState((x) => ({ ...x, busy: true }));
     try {
       const { blob, url } = await draw();
-      const resource = await uploadImage(gql, blob, `${b.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`);
+      const resource = await uploadImage(gql, blob, `${b.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`);
       const items = b.components.map((c, i) => `<li>${c.quantity > 1 ? c.quantity + ' × ' : ''}${vs[i].name.replace(/</g, '&lt;')}</li>`).join('');
       const r = await saveBundleProduct(gql, { title: b.name.trim(), priceCents, handle: b.product, descriptionHtml: `<ul>${items}</ul>` }, resource);
       set({ product: r.handle });
       info.products[r.handle] = b.name.trim();
+      info.productTags[r.handle] = ['bundle', 'pla-bundle'];
       setState({ busy: false, image: url, done: r });
       shopify.toast.show(r.created ? 'Draft product created. Save the bundle to link it.' : 'Bundle product updated');
     } catch (e) {

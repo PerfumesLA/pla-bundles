@@ -1,7 +1,7 @@
 // Tests for the config helpers behind the admin UI and scripts/vars.mjs.
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'fs';
-import { EMPTY, parseConfig, buildConfig, validate, priceWarning, displayName, newId, status, todayIn, rule, dates, duplicate, storefront } from '../lib/config.js';
+import { EMPTY, parseConfig, buildConfig, validate, priceWarning, displayName, newId, status, todayIn, rule, dates, duplicate, storefront, offerKind } from '../lib/config.js';
 
 const file = JSON.parse(readFileSync(new URL('../config/bundles.json', import.meta.url)));
 const mix = (o = {}) => ({ id: 'm', type: 'mix', price: '100.00', quantity: 2, collectionId: 'gid://shopify/Collection/1', ...o });
@@ -196,6 +196,10 @@ describe('offers and volume tiers (feature 2 and 3)', () => {
   test('rule lines and collectionIds', () => {
     expect(rule(V)).toBe('Buy 2: 10% off · Buy 3: 15% off · Buy 4+: 20% off');
     expect(rule(mix({ price: undefined, percentOff: '20', quantity: 3 }))).toBe('Any 3, 20% off');
+    // The Offer choice in the app sets the chosen field to '' before anything is typed.
+    expect(offerKind({ price: undefined, percentOff: '' })).toBe('percent');
+    expect(offerKind({ amountOff: '' })).toBe('amount');
+    expect(offerKind({ price: '' })).toBe('price');
     expect(rule(mix({ price: undefined, amountOff: '30' }))).toBe('Any 2, $30.00 off');
     expect(buildConfig(EMPTY, [V]).collectionIds).toEqual(['gid://shopify/Collection/1']);
     expect(buildConfig(EMPTY, [mix({ price: undefined, amountOff: '30' })]).bundles[0].amountOff).toBe('30.00');

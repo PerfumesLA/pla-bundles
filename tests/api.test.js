@@ -1,6 +1,6 @@
 // App home data layer with a fake shopify.query: what gets written, and how a conflicting save is refused.
 import { describe, test, expect } from 'vitest';
-import { loadHome, saveBundles } from '../extensions/pla-bundles-home/src/api.js';
+import { loadHome, saveBundles, loadOrders } from '../extensions/pla-bundles-home/src/api.js';
 
 const APP = 'gid://shopify/App/1';
 const engine = (id, status, app = APP, value = '{"message":"BUNDLE","collectionIds":[],"bundles":[]}') => ({
@@ -67,4 +67,22 @@ describe('bundle product image grid', () => {
     const mid = (last[0].x + last[1].x + last[1].cell) / 2;
     expect(Math.abs(mid - 600)).toBeLessThanOrEqual(1);
   });
+});
+
+describe('loadOrders', () => {
+  test('paid = original line total minus every discount on the line (Shopify leaves function discounts out of discountedTotal)', async () => {
+    const money = (amount) => ({ shopMoney: { amount } });
+    const order = { id: 'o1', createdAt: '2026-12-01T12:51:08Z', lineItems: { nodes: [{ quantity: 3, variant: { id: 'V' }, product: { id: 'P' }, originalTotalSet: money('119.97'),
+      discountAllocations: [{ allocatedAmountSet: money('19.97'), discountApplication: { title: 'BUNDLE' } }] }] } };
+    const r = await loadOrders(async () => ({ data: { orders: { pageInfo: { hasNextPage: false }, nodes: [order] } } }), { bundles: [] }, '2026-12-01', '2026-12-02');
+    expect(r.orders[0].lines[0].paid).toBe(10000);
+    expect(r.orders[0].lines[0].allocations).toEqual([{ title: 'BUNDLE', cents: 1997 }]);
+  });
+});
+
+test('loadOrders: several pages are not "truncated"; only a 21st page would be', async () => {
+  const page = (next) => ({ data: { orders: { pageInfo: { hasNextPage: next, endCursor: 'c' }, nodes: [] } } });
+  let n = 0;
+  expect((await loadOrders(async () => page(++n < 3), { bundles: [] }, 'a', 'b')).truncated).toBe(false);
+  expect((await loadOrders(async () => page(true), { bundles: [] }, 'a', 'b')).truncated).toBe(true);
 });

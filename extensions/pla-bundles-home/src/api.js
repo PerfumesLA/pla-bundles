@@ -232,22 +232,21 @@ mutation PlaBundlesStage($input: [StagedUploadInput!]!) {
 }`;
 const FIND_PRODUCT = `#graphql
 query PlaBundlesFindProduct($q: String!) {
-  products(first: 1, query: $q) { nodes { id handle title status tags variants(first: 2) { nodes { id } } media(first: 50) { nodes { id } } } }
+  products(first: 1, query: $q) { nodes { id handle title status tags variants(first: 2) { nodes { id } } } }
 }`;
 const CREATE_PRODUCT = `#graphql
 mutation PlaBundlesCreateProduct($product: ProductCreateInput!, $media: [CreateMediaInput!]) {
   productCreate(product: $product, media: $media) { product { id handle status variants(first: 1) { nodes { id } } } userErrors { field message } }
 }`;
+// productSet replaces the product's media list with the new image (old ones stay in Files); fileUpdate would need write_files.
 const UPDATE_PRODUCT = `#graphql
-mutation PlaBundlesUpdateProduct($product: ProductUpdateInput!, $media: [CreateMediaInput!]) {
-  productUpdate(product: $product, media: $media) { product { id handle status } userErrors { field message } }
+mutation PlaBundlesUpdateProduct($input: ProductSetInput!) {
+  productSet(input: $input, synchronous: true) { product { id handle status } userErrors { field message } }
 }`;
 const SET_VARIANT = `#graphql
 mutation PlaBundlesVariant($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
   productVariantsBulkUpdate(productId: $productId, variants: $variants) { userErrors { field message } }
 }`;
-const DETACH_MEDIA = `#graphql
-mutation PlaBundlesDetach($files: [FileUpdateInput!]!) { fileUpdate(files: $files) { userErrors { field message } } }`;
 
 // Uploads a Blob to Shopify's staged storage; returns the resourceUrl productCreate / productUpdate take as media.
 export async function uploadImage(gql, blob, filename) {
@@ -285,14 +284,10 @@ export async function saveBundleProduct(gql, set, imageUrl) {
     await setVariant(gql, p.id, p.variants.nodes[0].id, price);
     return { id: p.id, handle: p.handle, status: p.status, created: true };
   }
-  const d = await run(gql, UPDATE_PRODUCT, { product: { id: existing.id, title: set.title, descriptionHtml: set.descriptionHtml }, media });
-  userErrors(d.productUpdate.userErrors);
+  const files = imageUrl ? { files: [{ originalSource: imageUrl, contentType: 'IMAGE', alt: set.title }] } : {};
+  const d = await run(gql, UPDATE_PRODUCT, { input: { id: existing.id, title: set.title, descriptionHtml: set.descriptionHtml, ...files } });
+  userErrors(d.productSet.userErrors);
   await setVariant(gql, existing.id, existing.variants.nodes[0].id, price);
-  // The new image replaces the old ones (detached from the product, kept in Files).
-  if (media && existing.media.nodes.length) {
-    const r = await run(gql, DETACH_MEDIA, { files: existing.media.nodes.map((m) => ({ id: m.id, referencesToRemove: [existing.id] })) });
-    userErrors(r.fileUpdate.userErrors);
-  }
   return { id: existing.id, handle: existing.handle, status: existing.status, created: false };
 }
 
@@ -314,7 +309,7 @@ query PlaBundlesOrders($q: String!, $after: String) {
           quantity
           variant { id }
           product { id ${aliases} }
-          discountedTotalSet { shopMoney { amount } }
+          originalTotalSet { shopMoney { amount } }
           discountAllocations { allocatedAmountSet { shopMoney { amount } } discountApplication { ... on AutomaticDiscountApplication { title } } }
         }
       }
@@ -327,7 +322,6 @@ export async function loadOrders(gql, cfg, from, toExclusive) {
   const aliases = cols.map((c, i) => `c${i}: inCollection(id: "${c}")`).join(' ');
   const orders = [];
   let after = null;
-  let truncated = false;
   for (let page = 0; page < 20; page++) {
     const d = await run(gql, ORDERS(aliases), { q: `created_at:>='${from}' created_at:<'${toExclusive}'`, after });
     for (const o of d.orders.nodes) {
@@ -339,14 +333,14 @@ export async function loadOrders(gql, cfg, from, toExclusive) {
           variantId: l.variant?.id || null,
           productId: l.product?.id || null,
           collections: cols.filter((c, i) => l.product?.['c' + i]),
-          paid: cents(l.discountedTotalSet.shopMoney.amount),
+          // discountedTotalSet leaves out discount-function allocations (3 x 39.99 in a 3 for $100: 119.97 shown, 100.00 paid), so subtract them.
+          paid: cents(l.originalTotalSet.shopMoney.amount) - l.discountAllocations.reduce((s, a) => s + cents(a.allocatedAmountSet.shopMoney.amount), 0),
           allocations: l.discountAllocations.map((a) => ({ title: a.discountApplication?.title || '', cents: cents(a.allocatedAmountSet.shopMoney.amount) })),
         })),
       });
     }
-    if (!d.orders.pageInfo.hasNextPage) return { orders, truncated };
+    if (!d.orders.pageInfo.hasNextPage) return { orders, truncated: false };
     after = d.orders.pageInfo.endCursor;
-    truncated = true;
   }
-  return { orders, truncated };
+  return { orders, truncated: true }; // 20 pages read and Shopify still has more
 }

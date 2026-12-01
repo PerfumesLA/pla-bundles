@@ -101,4 +101,8 @@ publish if it finds a secret or personal data. Change code in the private copy, 
   200 lines 5.9M (x5 quantity 6.3M), 200 lines each in all 3 deals 9.2M (worst case). About 60% is Shopify's own input reading.
   Building needs Rust: `rustup target add wasm32-unknown-unknown` and `~/.cargo/bin` on PATH (also for `npm test`).
 - Mix & Match picker shows up to 50 products of a collection, or 20 picked products.
-- Sales per bundle are not shown: that needs the `read_orders` scope. The app shows orders that used the bundle discount.
+- Sales per bundle read at most 1,000 orders per range and only the last 60 days (no `read_all_orders`). While Fast Bundle is on, its
+  orders are also titled BUNDLE, so they are matched to a bundle by its items; give each bundle its own cart label to keep them apart.
+  `read_orders` is why Shopify lists customer data (orders are protected customer data); the app never queries customer fields.
+- The bundle product image is built in the app without a canvas (Shopify's sandbox has none): the CDN sends each item as a PNG sized
+  to its cell and the app encodes one 1200 x 1200 PNG (`src/image.js`, fflate).

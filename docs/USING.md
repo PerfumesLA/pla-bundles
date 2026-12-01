@@ -148,3 +148,43 @@ Three blocks come with the app. Nothing shows on the store until someone adds th
 | **Bundle: offers** | Product | "Part of 2 x $100 · Any 2 for $100.00 · See the deal" on every product that's in a bundle. |
 
 Block settings: heading, button color, and what happens after adding (go to the cart, or stay and let the theme open its drawer).
+
+## AI product photo (bundle image made by Google Gemini)
+
+A better-looking alternative to the grid image: one photo of all the set's perfumes together on pure white, studio light.
+It runs on a computer with the Gemini key (`~/.config/pla/gemini.env`, line `GEMINI_API_KEY=...`), never in the app.
+
+```
+node scripts/ai-photo.mjs dec26-holiday-500            # 2 candidates with the fast model + 1 with the pro model
+node scripts/ai-photo.mjs --variants 3225...,3073...   # any list of variant ids
+node scripts/ai-photo.mjs dec26-holiday-500 --flash 3 --pro 0
+```
+
+It downloads each item's real image from the store, sends them to Gemini with a strict prompt (keep every label, logo, text and
+color exactly, nothing added or removed, white #FFFFFF, soft shadow, square 2048 px) and saves everything in
+`ai-photos/<bundle>/<time>/` (not in git): the candidates, the source images, `prompt.txt`, `meta.json` (time, tokens, cost) and
+**`review.html`** (candidates next to the real photos, with the checklist). More than 14 images (the models' limit): it sends one grid
+of all of them instead, so fidelity drops; check those even more closely.
+
+**Review rule:** a person opens `review.html`, zooms in and reads every label against the real photo. Use an image only if
+labels are identical, all N bottles are there (none duplicated) and nothing was invented. Any doubt = reject and run again.
+
+**Cost** (Google's pricing page, ai.google.dev/gemini-api/docs/pricing, read 30-nov-2026, paid tier; `meta.json` has the real figure):
+
+| Model | Per 2048 px image | Plus input |
+|---|---|---|
+| `gemini-3.1-flash-image` (fast) | $0.101 (1,680 tokens x $60/1M) | $0.50 per 1M input tokens |
+| `gemini-3-pro-image` (pro) | $0.134 (1,120 tokens x $120/1M) | $0.0011 per input image |
+
+So a run of 3 candidates costs about $0.35-0.40. The key's Google project needs billing on: on the free tier image models have a
+limit of 0 (error 429 "free_tier ... limit: 0").
+
+**Upload an approved image** to the set's draft bundle product (refuses any product that is not a draft):
+
+```
+node scripts/ai-photo.mjs --upload ai-photos/<bundle>/<time>/candidate-2-flash.png --product <product id>            # dry run
+node scripts/ai-photo.mjs --upload ai-photos/<bundle>/<time>/candidate-2-flash.png --product <product id> --approve  # uploads
+```
+
+With `--approve` it asks for the app's client secret (like `scripts/run.sh`) and adds the image to the product
+(stagedUploadsCreate + productCreateMedia). The product stays a draft.
