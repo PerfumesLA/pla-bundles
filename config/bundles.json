@@ -162,8 +162,8 @@
       "quantity": 2,
       "collectionId": "gid://shopify/Collection/472585535523",
       "name": "2 x $100",
-      "collection": "2-x-100-september-2026",
-      "endsOn": "2026-11-30"
+      "endsOn": "2026-11-30",
+      "collection": "2-x-100-september-2026"
     },
     {
       "id": "3x100",
@@ -172,8 +172,8 @@
       "quantity": 3,
       "collectionId": "gid://shopify/Collection/472585568291",
       "name": "3 x $100",
-      "collection": "2-x-100-september-2026-copy",
-      "endsOn": "2026-11-30"
+      "endsOn": "2026-11-30",
+      "collection": "2-x-100-september-2026-copy"
     },
     {
       "id": "2x150",
@@ -182,8 +182,8 @@
       "quantity": 2,
       "collectionId": "gid://shopify/Collection/473860866083",
       "name": "2 x $150",
-      "collection": "2-x-100-copy",
-      "endsOn": "2026-11-30"
+      "endsOn": "2026-11-30",
+      "collection": "2-x-100-copy"
     },
     {
       "id": "dec26-2x100",
@@ -214,7 +214,8 @@
         "gid://shopify/Product/7336287731747",
         "gid://shopify/Product/7323004076067"
       ],
-      "startsOn": "2026-12-01"
+      "startsOn": "2026-12-01",
+      "label": "Bundle: 2 for $100"
     },
     {
       "id": "dec26-3x100",
@@ -242,7 +243,8 @@
         "gid://shopify/Product/7340551700515",
         "gid://shopify/Product/7162276544547"
       ],
-      "startsOn": "2026-12-01"
+      "startsOn": "2026-12-01",
+      "label": "Bundle: 3 for $100"
     },
     {
       "id": "dec26-2x150",
@@ -263,7 +265,8 @@
         "gid://shopify/Product/7130272497699",
         "gid://shopify/Product/4623657074723"
       ],
-      "startsOn": "2026-12-01"
+      "startsOn": "2026-12-01",
+      "label": "Bundle: 2 for $150"
     },
     {
       "id": "dec26-holiday-1000",
@@ -347,7 +350,8 @@
           "quantity": 1
         }
       ],
-      "startsOn": "2026-12-01"
+      "startsOn": "2026-12-01",
+      "label": "Bundle: $1,000 Holiday Collection"
     },
     {
       "id": "dec26-holiday-500",
@@ -399,7 +403,8 @@
           "quantity": 1
         }
       ],
-      "startsOn": "2026-12-01"
+      "startsOn": "2026-12-01",
+      "label": "Bundle: $500 Holiday Collection"
     }
   ]
 }

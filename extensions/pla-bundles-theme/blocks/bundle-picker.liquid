@@ -22,19 +22,21 @@
       {%- if bundle.collection -%}
         {%- for p in collections[bundle.collection].products limit: limit -%}{%- render 'pla-bundles-card', p: p -%}{%- endfor -%}
       {%- else -%}
-        {%- for h in bundle.products limit: 20 -%}{%- assign p = all_products[h] -%}{%- if p.id -%}{%- render 'pla-bundles-card', p: p -%}{%- endif -%}{%- endfor -%}
+        {%- comment -%} all_products reads at most 20 handles per page (shared by every block); the rest load in the browser (pla-bundles.js). {%- endcomment -%}
+        {%- for h in bundle.products -%}{%- assign p = all_products[h] -%}{%- if p.id -%}{%- render 'pla-bundles-card', p: p -%}{%- else -%}<li class="plab-card" data-plab-lazy="{{ h | escape }}" hidden></li>{%- endif -%}{%- endfor -%}
       {%- endif -%}
 {%- endcapture -%}{%- endif -%}
 
-{%- if bundle and cards contains 'data-plab-card' -%}
+{%- if bundle and cards contains 'data-plab-card' or bundle and cards contains 'data-plab-lazy' -%}
   {%- comment -%} data-price: set price in cents, or basis points (% off), or cents off ($ off), per data-offer. {%- endcomment -%}
   {%- assign offer = bundle.offer | default: 'price' -%}
   {%- if offer == 'price' -%}{%- assign price = bundle.price | times: 100 | round -%}{%- else -%}{%- assign price = bundle.value | times: 100 | round -%}{%- endif -%}
   {%- assign price_m = price | money -%}
-  <div class="plab plab-mix" id="plab-{{ bundle.id }}" {{ block.shopify_attributes }} style="--plab-accent: {{ block.settings.accent }}"
+  <div class="plab plab-mix" id="plab-{{ bundle.id }}" data-plab-bundle="{{ bundle.id }}" {{ block.shopify_attributes }} style="--plab-accent: {{ block.settings.accent }}"
     data-plab-mix data-n="{{ bundle.quantity }}" data-price="{{ price }}" data-offer="{{ offer }}" data-after="{{ block.settings.after_add }}"
     data-t-pick="{{ 'pla_bundles.pick_more' | t | escape }}" data-t-ready="{{ 'pla_bundles.ready' | t | escape }}" data-t-ready-one="{{ 'pla_bundles.ready_one' | t | escape }}"
-    data-t-add="{{ 'pla_bundles.add_bundle' | t | escape }}" data-t-save="{{ 'pla_bundles.you_save_js' | t | escape }}">
+    data-t-add="{{ 'pla_bundles.add_bundle' | t | escape }}" data-t-save="{{ 'pla_bundles.you_save_js' | t | escape }}"
+    data-t-sold="{{ 'pla_bundles.sold_out' | t | escape }}" data-t-inc="{{ 'pla_bundles.add' | t | escape }}" data-t-dec="{{ 'pla_bundles.remove' | t | escape }}" data-t-option="{{ 'pla_bundles.option' | t | escape }}">
     <div class="plab-mix__head">
       <h3 class="plab__heading">{{ block.settings.heading | default: bundle.name | escape }}</h3>
       <p class="plab-mix__rule">{%- if offer == 'price' -%}{{ 'pla_bundles.rule' | t: count: bundle.quantity, price: price_m }}{%- else -%}{{ bundle.rule | escape }}{%- endif -%}</p>

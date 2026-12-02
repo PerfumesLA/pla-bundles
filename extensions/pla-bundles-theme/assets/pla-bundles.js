@@ -14,9 +14,14 @@
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); })
       .then(function (res) {
         document.dispatchEvent(new CustomEvent('pla-bundles:added', { detail: res }));
+        try {
+          if (window.posthog && typeof window.posthog.capture === 'function') window.posthog.capture('pla_bundle_added', {
+            bundle_id: root.getAttribute('data-plab-bundle'), bundle_type: root.classList.contains('plab-mix') ? 'mix' : 'fixed',
+            units: items.reduce(function (s, i) { return s + i.quantity; }, 0), lines: items.length
+          });
+        } catch (e) {}
         if (after === 'stay') {
           var first = res && res.items && res.items[0];
-          // PLA's theme drawer; other themes listen to pla-bundles:added or use "Go to the cart page".
           if (first && window.roar && typeof window.roar.updateCart === 'function') window.roar.updateCart(first, true);
           document.dispatchEvent(new CustomEvent('pla-hd:added', { detail: res }));
           msg.textContent = '✓';
@@ -39,8 +44,6 @@
     addToCart(JSON.parse(btn.getAttribute('data-items')), btn.closest('.plab'), btn.getAttribute('data-after')).then(function () { busy(btn, false); });
   });
 
-  // Mix & Match: saving with the checkout rule (most expensive units grouped first; a group saves only if it costs more than the price).
-  // offer: 'price' (price = set price), 'percent' (price = basis points, 2000 = 20%) or 'amount' (price = cents off, at most the group).
   function saving(units, n, price, offer) {
     units = units.slice().sort(function (a, b) { return b - a; });
     var s = 0;
@@ -94,7 +97,6 @@
       update();
     });
     root.addEventListener('change', function (e) { if (e.target.closest('[data-plab-variant]')) update(); });
-    // Keep the tray (progress + button) on screen while shoppers browse the grid.
     var tray = root.querySelector('[data-plab-tray]'), grid = root.querySelector('.plab-mix__grid');
     if (tray && grid && 'IntersectionObserver' in window) {
       var spot = document.createElement('div'), gridIn = false, spotIn = true;
@@ -122,7 +124,43 @@
     update();
   }
 
-  function init() { Array.prototype.forEach.call(document.querySelectorAll('[data-plab-mix]:not([data-plab-ready])'), function (r) { r.setAttribute('data-plab-ready', ''); initMix(r); }); }
+  var esc = function (t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; };
+  function card(p, root) {
+    var t = function (k) { return esc(root.getAttribute('data-t-' + k)); };
+    var v = p.variants.filter(function (x) { return x.available; })[0] || p.variants[0];
+    var img = p.featured_image ? '<img class="plab-card__img" loading="lazy" alt="' + esc(p.title) + '" src="' + esc(p.featured_image) + (p.featured_image.indexOf('?') < 0 ? '?' : '&') + 'width=400">' : '';
+    var pick = p.variants.length > 1
+      ? '<select class="plab-card__variant" data-plab-variant aria-label="' + t('option') + ' ' + esc(p.title) + '">' + p.variants.map(function (x) {
+          return '<option value="' + x.id + '" data-price="' + x.price + '"' + (x.available ? '' : ' disabled') + (x.id === v.id ? ' selected' : '') + '>' + esc(x.title) + ' · ' + fmt(x.price) + '</option>';
+        }).join('') + '</select>'
+      : '<span class="plab-card__price">' + (v.compare_at_price > v.price ? '<s>' + fmt(v.compare_at_price) + '</s> ' : '') + fmt(v.price) + '</span>' +
+        '<input type="hidden" data-plab-variant value="' + v.id + '" data-price="' + v.price + '">';
+    var qty = p.available
+      ? '<div class="plab-card__qty"><button type="button" class="plab-card__step" data-plab-dec aria-label="' + t('dec') + ' ' + esc(p.title) + '" disabled>−</button><span class="plab-card__n" data-plab-n>0</span><button type="button" class="plab-card__step" data-plab-inc aria-label="' + t('inc') + ' ' + esc(p.title) + '">+</button></div>'
+      : '<span class="plab__out">' + t('sold') + '</span>';
+    var li = document.createElement('li');
+    li.className = 'plab-card' + (p.available ? '' : ' is-out');
+    li.setAttribute('data-plab-card', '');
+    li.innerHTML = img + '<a class="plab-card__name" href="' + esc(p.url || ('/products/' + p.handle)) + '">' + esc(p.title) + '</a>' + pick + qty;
+    return li;
+  }
+  function hydrate(root) {
+    var lazy = Array.prototype.slice.call(root.querySelectorAll('[data-plab-lazy]'));
+    var base = (window.Shopify && Shopify.routes && Shopify.routes.root) || '/';
+    return Promise.all(lazy.map(function (el) {
+      return fetch(base + 'products/' + encodeURIComponent(el.getAttribute('data-plab-lazy')) + '.js')
+        .then(function (r) { if (!r.ok) throw r; return r.json(); })
+        .then(function (p) { el.replaceWith(card(p, root)); })
+        .catch(function () { el.remove(); });
+    }));
+  }
+
+  function init() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-plab-mix]:not([data-plab-ready])'), function (r) {
+      r.setAttribute('data-plab-ready', '');
+      hydrate(r).then(function () { if (r.querySelector('[data-plab-card]')) initMix(r); else r.remove(); });
+    });
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   document.addEventListener('shopify:section:load', init); // theme editor
 })();

@@ -100,7 +100,11 @@ publish if it finds a secret or personal data. Change code in the private copy, 
   preview and as the test reference (`tests/parity.test.js` runs both on 300 random carts). Instructions (limit 11M): 80 lines 2.4M,
   200 lines 5.9M (x5 quantity 6.3M), 200 lines each in all 3 deals 9.2M (worst case). About 60% is Shopify's own input reading.
   Building needs Rust: `rustup target add wasm32-unknown-unknown` and `~/.cargo/bin` on PATH (also for `npm test`).
-- Mix & Match picker shows up to 50 products of a collection, or 20 picked products.
+- Mix & Match picker shows up to 50 products of a collection. Picked products: Liquid's `all_products` reads 20 handles per page
+  (shared by every block on the page), so the rest load in the browser from `/products/<handle>.js` (`pla-bundles.js`, `hydrate`).
+  A fixed set can list at most 20 products, free gifts included (the app refuses more).
+- `pla-bundles.js` must stay under 10 KB (theme check `AssetSizeAppBlockJavaScript`): keep comments here, not in the file.
+- Analytics: when the theme loads PostHog, adding a bundle sends `pla_bundle_added` (`bundle_id`, `bundle_type`, `units`, `lines`).
 - Sales per bundle read at most 1,000 orders per range and only the last 60 days (no `read_all_orders`). While Fast Bundle is on, its
   orders are also titled BUNDLE, so they are matched to a bundle by its items; give each bundle its own cart label to keep them apart.
   `read_orders` is why Shopify lists customer data (orders are protected customer data); the app never queries customer fields.

@@ -451,7 +451,7 @@ function Editor({ initial, isNew, others, info, today, timezone, busy, canSave, 
       <s-section heading="Bundle">
         <s-stack gap="base">
           <s-text-field label="Name" details="Shown in this list and as the title of the storefront block, e.g. 2 x $100" value={b.name} error={shown.name} onInput={(e) => set({ name: e.currentTarget.value })} />
-          <s-switch label="On" details="Turn off to pause the bundle without deleting it" checked={b.active} onChange={(e) => set({ active: e.currentTarget.checked })} />
+          <s-switch label={b.active ? "On" : "Paused"} details="Turn off to pause the bundle without deleting it" checked={b.active} onChange={(e) => set({ active: e.currentTarget.checked })} />
         </s-stack>
       </s-section>
 

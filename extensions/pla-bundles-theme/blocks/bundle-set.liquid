@@ -23,7 +23,7 @@
     {%- comment -%} The set page's own product is only a placeholder: hide the theme's Add to cart for it so shoppers add the real items. {%- endcomment -%}
     <style>form[action*="/cart/add"]:has([value="{{ product.selected_or_first_available_variant.id }}"]){display:none!important}</style>
   {%- endif -%}
-  <div class="plab plab-set" {{ block.shopify_attributes }} style="--plab-accent: {{ block.settings.accent }}">
+  <div class="plab plab-set" data-plab-bundle="{{ bundle.id }}" {{ block.shopify_attributes }} style="--plab-accent: {{ block.settings.accent }}">
     {%- if block.settings.heading != blank -%}<h3 class="plab__heading">{{ block.settings.heading | escape }}</h3>{%- endif -%}
     {%- assign show = block.settings.show_items | default: 4 -%}
     <ul class="plab-set__list{% if bundle.components.size > show %} is-collapsed{% endif %}" role="list">

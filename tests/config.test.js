@@ -211,3 +211,11 @@ describe('offers and volume tiers (feature 2 and 3)', () => {
     expect(priceWarning(mix({ price: undefined, percentOff: '50' }), info)).toBeNull();
   });
 });
+
+test('validate: a set can list at most 20 products (all_products limit on the store page)', () => {
+  const comps = (n) => Array.from({ length: n }, (_, i) => ({ variantId: `gid://shopify/ProductVariant/${i + 1}`, quantity: 1 }));
+  const set = (n, extras = []) => [{ id: 's', name: 'S', type: 'fixed', price: '500.00', components: comps(n), extras }];
+  expect(validate(set(20)).s).toBeUndefined();
+  expect(validate(set(19, comps(1))).s).toBeUndefined();
+  expect(validate(set(20, comps(1))).s.components).toMatch(/at most 20/);
+});
